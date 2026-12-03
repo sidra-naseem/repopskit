@@ -4,3 +4,4 @@
 - Work on a branch `phase-N-name`; never commit to `main` directly; never `git push` (the user pushes).
 - Do not rewrite history. Do not commit generated outputs (`out/`, `*.db`).
 - Before committing: `ruff check . && ruff format --check . && mypy src && pytest -q`.
+- Never include `Co-Authored-By`, "Generated with", or any AI attribution in commit messages or PRs.

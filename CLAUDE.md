@@ -1,3 +1,6 @@
+## Commit messages
+Never add attribution to commits or PRs: no "Co-Authored-By" trailer, no "Generated with Claude Code" line, no mention of Claude or Anthropic in commit messages, PR bodies or code comments. Commit messages contain only the Conventional Commit text.
+
 # RepOpsKit — Claude Code project memory
 
 RepOpsKit automates GitHub repo operations: releases, dependency updates, CVE remediation, CI/DORA metrics, flaky-test and friction detection. The sample target app is **OrderTrack** (`examples/ordertrack/`, FastAPI). It exists to carry planted problems that RepOpsKit finds and fixes.
