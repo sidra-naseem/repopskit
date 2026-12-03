@@ -1,0 +1,16 @@
+<tr id="order-{{ order.id }}">
+  <td>{{ order.id }}</td>
+  <td>{{ order.customer_email }}</td>
+  <td>{{ order.sku }}</td>
+  <td>{{ order.quantity }}</td>
+  <td>{{ order.total_cents }}</td>
+  <td>
+    <form hx-post="/ui/orders/{{ order.id }}/status" hx-trigger="change" hx-target="#order-{{ order.id }}" hx-swap="outerHTML">
+      <select name="status">
+        <option value="{{ order.status }}" selected>{{ order.status }}</option>
+        {% for s in next_states(Status(order.status)) %}<option value="{{ s.value }}">{{ s.value }}</option>{% endfor %}
+      </select>
+    </form>
+    {% if error %}<span class="error" role="alert">{{ error }}</span>{% endif %}
+  </td>
+</tr>

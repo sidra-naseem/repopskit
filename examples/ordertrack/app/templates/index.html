@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<table>
+  <thead><tr><th>ID</th><th>Customer</th><th>SKU</th><th>Qty</th><th>Total (cents)</th><th>Status</th></tr></thead>
+  <tbody id="orders" hx-get="/ui/orders" hx-trigger="load"></tbody>
+</table>
+{% endblock %}

@@ -25,3 +25,9 @@ Decision: Develop inside the monorepo; publish it to a separate `ordertrack-demo
 
 ## ADR-008 Audit record carries a deterministic `audit_id` — Accepted
 Decision: Besides the 8 fields in architecture.md §Audit, each record has `audit_id` = first 12 hex of sha256(ts, module, action, target, inputs_hash), needed by the PR/issue footer. `inputs_hash` is sha256 of canonical (sorted-key) JSON. Consequence: Same inputs + FixedClock give identical records; only fully identical actions at the same instant share an id. `Action` lives in `models.py` as architecture.md states.
+
+## ADR-009 OrderTrack clock injection and DB-per-app — Accepted
+Decision: `create_app(database_url, clock)` keeps engine, sessionmaker and clock on `app.state`; routes get them via dependencies (`app/deps.py`). No module-level `app`, so importing never creates a DB file (run with `uvicorn app.main:create_app --factory`). Tests use in-memory SQLite and a `FixedClock`. Consequence: the clean suite is deterministic; planted flaky tests (P4) must be added deliberately by the plant script.
+
+## ADR-010 OrderTrack clean pins and CI location — Accepted
+Decision: Runtime pins are the PyPI latest as captured 2026-12-03 (`tests/fixtures/pypi/ordertrack_clean_pins.json`), except SQLAlchemy 2.0.50 (docs target 2.0; latest is 2.1.9) and pytest 8.4.2 (locally installed; latest 9.2.0), neither re-verified beyond the local install. `requests` is left out of the clean file; the plant script adds it for P1. The clean CI lives at `examples/ordertrack/.github/workflows/ci.yml`; GitHub runs it only once the directory is its own repo (ADR-007). Raw PyPI responses (9 MB) were reduced to two fields per package and not committed. htmx 2.0.11 vendored from unpkg.

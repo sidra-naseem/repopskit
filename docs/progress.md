@@ -1,11 +1,11 @@
 # Progress (update at the end of every session)
 
-Current phase: **2 OrderTrack** (Phase 1 done)
+Current phase: **2 OrderTrack** — Phase 2 part A done (clean app); part B (plant script, history generator) todo
 
 | Phase | Status |
 |---|---|
 | 1 Foundation | done |
-| 2 OrderTrack | todo |
+| 2 OrderTrack | Phase 2 part A done |
 | 3 Metrics | todo |
 | 4 Release | todo |
 | 5 Dependency | todo |
@@ -15,10 +15,12 @@ Current phase: **2 OrderTrack** (Phase 1 done)
 | 9 Polish | todo |
 
 ## Last session
-Phase 1: errors, clock, config (strict pydantic, validates shipped repopskit.yml), audit (JSONL + audit_id, ADR-008), models skeleton, CLI `version` and `config validate`. 25 tests, coverage ~92%, ruff/mypy clean. `.vscode/extensions.json` already existed. CI itself not run (local gates only). Reviewer agent run once; its 6 minor findings fixed (Action moved to models.py, typed mode, audit_id includes inputs_hash, single Severity, extra tests).
+Phase 2 part A: clean OrderTrack in `examples/ordertrack/` (FastAPI, SQLAlchemy 2, Jinja2 + vendored htmx 2.0.11). 52 tests, all green offline in ~2.5 s; ruff/mypy clean; clean `requirements.txt` and `.github/workflows/ci.yml`. No planted problems, no `planted_problems.json`. ADR-009, ADR-010. Pins checked against PyPI (summary fixture in `tests/fixtures/pypi/`).
 
 ## Next step
-Run Â§2 prompt from `docs/development-plan.md` (OrderTrack).
+Phase 2 part B: `scripts/plant_problems.py` (P1-P5, `--revert`), `scripts/gen_history.py` (P6-P9), `planted_problems.json`. Verify P1-P3 versions against OSV/PyPI first (ask before network).
 
 ## Open questions
-(none)
+- `fastapi.testclient` warns that httpx is deprecated in favour of `httpx2`; left as is (not verified what `httpx2` is). Decide in part B.
+- SQLAlchemy 2.0.50 / pytest 8.4.2 pins not re-verified on PyPI (see ADR-010).
+- Reviewer minor 4 (httpx deprecation warning) left open. `examples/ordertrack` tests are not part of root `pytest`; CI for them runs only if the dir becomes its own repo.

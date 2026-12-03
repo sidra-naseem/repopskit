@@ -1,0 +1,42 @@
+{
+  "email-validator": {
+    "latest": "2.4.0",
+    "requires_python": ">=3.10"
+  },
+  "fastapi": {
+    "latest": "0.165.0",
+    "requires_python": ">=3.11"
+  },
+  "httpx": {
+    "latest": "0.29.0",
+    "requires_python": ">=3.10"
+  },
+  "Jinja2": {
+    "latest": "3.1.6",
+    "requires_python": ">=3.7"
+  },
+  "pydantic": {
+    "latest": "2.14.4",
+    "requires_python": ">=3.10"
+  },
+  "pytest": {
+    "latest": "9.2.0",
+    "requires_python": ">=3.10"
+  },
+  "python-multipart": {
+    "latest": "0.0.34",
+    "requires_python": ">=3.11"
+  },
+  "SQLAlchemy": {
+    "latest": "2.1.9",
+    "requires_python": ">=3.11"
+  },
+  "starlette": {
+    "latest": "1.10.0",
+    "requires_python": ">=3.11"
+  },
+  "uvicorn": {
+    "latest": "0.55.0",
+    "requires_python": ">=3.11"
+  }
+}
