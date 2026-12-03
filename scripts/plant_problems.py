@@ -1,11 +1,14 @@
+# ruff: noqa: E501
 """Apply or revert the planted problems P1-P5 in examples/ordertrack.
 
     python scripts/plant_problems.py            # apply (idempotent)
     python scripts/plant_problems.py --revert   # back to the clean app
     python scripts/plant_problems.py --status
     python scripts/plant_problems.py --dry-run  # show what would change
+    python scripts/plant_problems.py --write-truth  # only rewrite planted_problems.json
 
-Only local files in the target directory are touched. A file whose current
+Only local files in the target directory are touched. planted_problems.json is
+rewritten (identically) by both apply and revert and is never deleted. A file whose current
 content is neither the known clean nor the known planted text is never
 overwritten (exit code 2) unless --force is given.
 """
@@ -19,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gen_history  # noqa: E402
 import planted_truth  # noqa: E402
 
 DEFAULT_TARGET = Path(__file__).resolve().parent.parent / "examples" / "ordertrack"
@@ -33,18 +37,18 @@ Jinja2==3.1.6
 python-multipart==0.0.34
 """
 
-# P1: pydantic, jinja2 and requests are behind the latest release.
+# P1: requests and pydantic are behind the latest release (no OSV advisory on either pin).
 # P2: python-multipart 0.0.30 has GHSA-v9pg-7xvm-68hf; app/forms.py calls parse_form.
 # P3: jinja2 3.1.5 has GHSA-cpwx-vrp4-4pq7; the sandbox is never used.
 PLANTED_REQUIREMENTS = """\
 fastapi==0.165.0
 uvicorn==0.55.0
 SQLAlchemy==2.0.50
-pydantic==2.9.2
+pydantic==2.13.5
 email-validator==2.4.0
 Jinja2==3.1.5
 python-multipart==0.0.30
-requests==2.33.0
+requests==2.33.1
 """
 
 CLEAN_REQUIREMENTS_DEV = """\
@@ -245,29 +249,53 @@ ITEMS = [
 
 REG = "tests/test_regressions.py"
 FIXTURES = "tests/fixtures"  # repo-level fixtures that back the ground truth
+HISTORY_TRUTH = "fixtures/ground_truth.json"  # written by scripts/gen_history.py under --out
 
+
+def _history_entry(pid: str, kind: str, module: str, detection: str, verify: str) -> dict[str, Any]:
+    return {
+        "id": pid,
+        "kind": kind,
+        "location": [HISTORY_TRUTH],
+        "expected_module": module,
+        "expected_detection": detection,
+        "how_to_verify": verify,
+        "details": {
+            "generator": "scripts/gen_history.py",
+            "seed": gen_history.DEFAULT_SEED,
+            "command": f"python scripts/gen_history.py --seed {gen_history.DEFAULT_SEED}",
+            "ground_truth": HISTORY_TRUTH,
+        },
+    }
+
+
+# Canonical ground truth for P1-P9. The committed planted_problems.json is this list;
+# apply and revert both rewrite it, so it is never deleted.
 GROUND_TRUTH: list[dict[str, Any]] = [
     {
         "id": "P1",
-        "title": "Outdated pinned dependencies",
-        "module": "dependency",
         "kind": "outdated",
-        "files": ["requirements.txt"],
+        "location": ["requirements.txt"],
+        "expected_module": "dependency",
+        "expected_detection": "Each listed package is pinned below its latest stable release.",
+        "how_to_verify": f"Compare details.packages with {FIXTURES}/pypi/ordertrack_planted_pins.json",
         "details": {
             "packages": [
-                {"name": "requests", "pinned": "2.33.0", "latest_at_build": "2.34.2"},
-                {"name": "pydantic", "pinned": "2.9.2", "latest_at_build": "2.14.4"},
-                {"name": "jinja2", "pinned": "3.1.5", "latest_at_build": "3.1.6"},
+                {"name": "requests", "pinned": "2.33.1", "latest_at_build": "2.34.2"},
+                {"name": "pydantic", "pinned": "2.13.5", "latest_at_build": "2.14.4"},
             ],
             "source": f"{FIXTURES}/pypi/ordertrack_planted_pins.json",
+            "no_advisory_proof": f"{FIXTURES}/osv/querybatch_p1_candidates.json",
         },
     },
     {
         "id": "P2",
-        "title": "Reachable vulnerable dependency",
-        "module": "cve",
         "kind": "vulnerable_reachable",
-        "files": ["requirements.txt", "app/forms.py"],
+        "location": ["requirements.txt", "app/forms.py"],
+        "expected_module": "cve",
+        "expected_detection": "GHSA-v9pg-7xvm-68hf on python-multipart 0.0.30, reachable via parse_form.",
+        "how_to_verify": f"Advisory and fixed version in {FIXTURES}/osv/GHSA-v9pg-7xvm-68hf.json; "
+        "app/forms.py imports and calls parse_form.",
         "details": {
             "package": "python-multipart",
             "pinned": "0.0.30",
@@ -275,17 +303,18 @@ GROUND_TRUTH: list[dict[str, Any]] = [
             "aliases": ["CVE-2026-53540", "PYSEC-2026-3040"],
             "fixed": "0.0.31",
             "vulnerable_symbol": "python_multipart.parse_form",
-            "used_in": "app/forms.py",
             "expected_reachability": "reachable",
             "source": f"{FIXTURES}/osv/GHSA-v9pg-7xvm-68hf.json",
         },
     },
     {
         "id": "P3",
-        "title": "Unreachable vulnerable dependency",
-        "module": "cve",
         "kind": "vulnerable_unreachable",
-        "files": ["requirements.txt"],
+        "location": ["requirements.txt"],
+        "expected_module": "cve",
+        "expected_detection": "GHSA-cpwx-vrp4-4pq7 on jinja2 3.1.5, unreachable (sandbox never imported).",
+        "how_to_verify": f"Advisory in {FIXTURES}/osv/GHSA-cpwx-vrp4-4pq7.json; "
+        "grep app/ for jinja2.sandbox finds nothing.",
         "details": {
             "package": "jinja2",
             "pinned": "3.1.5",
@@ -293,58 +322,78 @@ GROUND_TRUTH: list[dict[str, Any]] = [
             "aliases": ["CVE-2025-27516", "PYSEC-2026-1471"],
             "fixed": "3.1.6",
             "vulnerable_symbol": "jinja2.sandbox.SandboxedEnvironment",
-            "used_in": None,
             "expected_reachability": "unreachable",
-            "note": "jinja2 is also outdated (P1); the sandbox is imported nowhere.",
             "source": f"{FIXTURES}/osv/GHSA-cpwx-vrp4-4pq7.json",
         },
     },
     {
         "id": "P4",
-        "title": "Four flaky tests",
-        "module": "flaky",
         "kind": "flaky_tests",
-        "files": ["tests/test_regressions.py", "requirements-dev.txt"],
+        "location": [
+            f"{REG}::test_updated_at_same_second_after_status_change",
+            f"{REG}::test_status_names_listed_in_order",
+            f"{REG}::test_orders_start_empty",
+            f"{REG}::test_upstream_latency_within_budget",
+        ],
+        "expected_module": "flaky",
+        "expected_detection": "All four tests are classified flaky: time, ordering, shared state, random.",
+        "how_to_verify": f"Run `pytest {REG}` repeatedly with pytest-randomly; each test fails sometimes.",
         "details": {
             "tests": [
                 {
-                    "id": f"{REG}::test_updated_at_same_second_after_status_change",
+                    "id": "test_updated_at_same_second_after_status_change",
                     "cause": "time",
-                    "approx_failure_rate": 0.25,
+                    "rate": 0.25,
                 },
-                {
-                    "id": f"{REG}::test_status_names_listed_in_order",
-                    "cause": "ordering",
-                    "approx_failure_rate": 0.5,
-                },
-                {
-                    "id": f"{REG}::test_orders_start_empty",
-                    "cause": "shared_state",
-                    "approx_failure_rate": 0.5,
-                    "note": "fails when test_create_order_persists runs first (shuffled order)",
-                },
-                {
-                    "id": f"{REG}::test_upstream_latency_within_budget",
-                    "cause": "random",
-                    "approx_failure_rate": 0.25,
-                },
+                {"id": "test_status_names_listed_in_order", "cause": "ordering", "rate": 0.5},
+                {"id": "test_orders_start_empty", "cause": "shared_state", "rate": 0.5},
+                {"id": "test_upstream_latency_within_budget", "cause": "random", "rate": 0.25},
             ],
-            "healthy_suite_excludes": ["tests/test_regressions.py"],
+            "healthy_suite_excludes": [REG],
         },
     },
     {
         "id": "P5",
-        "title": "Slow CI",
-        "module": "bottleneck",
         "kind": "slow_ci",
-        "files": [".github/workflows/ci.yml", "tests/test_orders_bulk.py"],
+        "location": [".github/workflows/ci.yml", "tests/test_orders_bulk.py"],
+        "expected_module": "bottleneck",
+        "expected_detection": "No pip cache, serial jobs, time.sleep in a fixture.",
+        "how_to_verify": "ci.yml has no `cache: pip` and `needs:` chains; test_orders_bulk.py sleeps in a fixture.",
         "details": {
             "findings": ["no_pip_cache", "serial_jobs", "time_sleep_in_fixture"],
             "sleep_seconds_per_test": 1.5,
         },
     },
+    _history_entry(
+        "P6",
+        "commit_history",
+        "release",
+        "35 Conventional Commits across 35 PRs; the `!` commits make the next bump major.",
+        "Compare the generated pulls.json with details in the generator ground_truth.json (P6).",
+    ),
+    _history_entry(
+        "P7",
+        "stale_pr",
+        "friction",
+        "One PR open 5+ days with no review.",
+        "Find the open PR with empty reviews in pulls.json / reviews.json (P7 gives its number).",
+    ),
+    _history_entry(
+        "P8",
+        "retried_job",
+        "friction",
+        "The `test` job is retried in about 30% of runs.",
+        "Count runs with run_attempt > 1 in runs.json.",
+    ),
+    _history_entry(
+        "P9",
+        "duplicate_prs",
+        "traffic",
+        "Several bot PRs share one title and one file list.",
+        "Group pulls.json by (title, files); P9 lists the PR numbers.",
+    ),
 ]
-GROUND_TRUTH_IDS = [p["id"] for p in GROUND_TRUTH]
+PLANT_IDS = ("P1", "P2", "P3", "P4", "P5")
 
 
 def _read(path: Path) -> str | None:
@@ -393,10 +442,7 @@ def run(target: Path, revert: bool, dry_run: bool = False, force: bool = False) 
             if not dry_run:
                 _write(path, want)
     if not dry_run:
-        if revert:
-            planted_truth.remove(target, GROUND_TRUTH_IDS)
-        else:
-            planted_truth.merge(target, GROUND_TRUTH)
+        planted_truth.merge(target, GROUND_TRUTH)
     return 0
 
 
@@ -405,9 +451,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--target", type=Path, default=DEFAULT_TARGET)
     ap.add_argument("--revert", action="store_true")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument(
+        "--write-truth", action="store_true", help="only (re)write planted_problems.json"
+    )
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args(argv)
+    if args.write_truth:
+        planted_truth.merge(args.target, GROUND_TRUTH)
+        return 0
     if args.status:
         for p, s in state(args.target).items():
             print(f"{s:8} {p}")

@@ -1,7 +1,7 @@
 """Ground-truth file helpers shared by plant_problems.py and gen_history.py.
 
-`planted_problems.json` lives in the OrderTrack directory and maps problem ids
-(P1..P9) to what a RepOpsKit module must find. Writers merge by id, so the two
+`planted_problems.json` lives in the OrderTrack directory (committed) and maps
+problem ids (P1..P9) to what a RepOpsKit module must find. Writers merge by id, so the two
 scripts can run in any order and are idempotent.
 """
 
@@ -12,7 +12,14 @@ from pathlib import Path
 from typing import Any
 
 FILENAME = "planted_problems.json"
-REQUIRED_KEYS = ("id", "title", "module", "kind", "files", "details")
+REQUIRED_KEYS = (
+    "id",
+    "kind",
+    "location",
+    "expected_module",
+    "expected_detection",
+    "how_to_verify",
+)
 VALID_IDS = tuple(f"P{i}" for i in range(1, 10))
 
 
@@ -22,8 +29,8 @@ def validate(problem: dict[str, Any]) -> None:
         raise ValueError(f"problem {problem.get('id')!r} missing keys: {missing}")
     if problem["id"] not in VALID_IDS:
         raise ValueError(f"unknown problem id {problem['id']!r}")
-    if not isinstance(problem["files"], list):
-        raise ValueError("files must be a list")
+    if not isinstance(problem["location"], list) or not problem["location"]:
+        raise ValueError("location must be a non-empty list")
 
 
 def load(target: Path) -> dict[str, dict[str, Any]]:

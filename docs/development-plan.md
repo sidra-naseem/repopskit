@@ -16,6 +16,7 @@ Rules: follow requirements §5 exactly. Verify the vulnerable/outdated versions 
 Prompt: "Implement §2 in two steps: first the clean app with tests green; then plant script and history generator. Verify each pinned version via OSV/PyPI before writing it; record responses as fixtures. Ask me before any network call."
 
 ## §3 Metrics Engine
+First step: record real GitHub PR, review and run responses into `tests/fixtures/github/` with a `--record` helper (human-supplied token), then resolve every `TODO(verify)` (PR/review payload fields, e.g. in `docs/external-apis.md` and the synthetic fixtures from `scripts/gen_history.py`).
 Deliver: `github/` (Protocol, FixtureClient, LiveClient with pagination/rate-limit handling), `store/` (tables, ingest), `metrics/` (DORA, PR, CI), `repopskit metrics ingest|report`, Streamlit page for metrics (extra).
 Tests: hand-computed expectations on small fixtures; ingest idempotent; LiveClient with respx (headers `Accept: application/vnd.github+json`, `X-GitHub-Api-Version`, bearer token, `Link` pagination).
 Prompt: "Implement §3. Build tests from tiny hand-made fixtures first, then the code."

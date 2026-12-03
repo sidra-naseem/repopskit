@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 import sys
@@ -5,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import plant_problems as pp  # noqa: E402
 import planted_truth  # noqa: E402
@@ -19,23 +20,21 @@ def target(tmp_path: Path) -> Path:
     shutil.copytree(
         CLEAN_APP,
         dest,
-        ignore=shutil.ignore_patterns(
-            "__pycache__", ".pytest_cache", "*.db", "planted_problems.json"
-        ),
+        ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.db"),
     )
     return dest
 
 
-def snapshot(root: Path) -> dict[str, bytes]:
+def snapshot(root: Path) -> dict[str, str]:
+    """Relative path -> sha256 of the file content."""
     return {
-        str(p.relative_to(root)): p.read_bytes()
+        str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in sorted(root.rglob("*"))
         if p.is_file() and "__pycache__" not in p.parts
     }
 
 
 def test_embedded_clean_text_matches_committed_app() -> None:
-    assert not (CLEAN_APP / "planted_problems.json").exists()
     for item in pp.ITEMS:
         if item.clean is None:
             assert not (CLEAN_APP / item.path).exists(), item.path
@@ -47,8 +46,7 @@ def test_embedded_clean_text_matches_committed_app() -> None:
 def test_apply_plants_everything(target: Path) -> None:
     assert pp.run(target, revert=False) == 0
     assert set(pp.state(target).values()) == {"planted"}
-    truth = planted_truth.load(target)
-    assert sorted(truth) == ["P1", "P2", "P3", "P4", "P5"]
+    assert sorted(planted_truth.load(target)) == [f"P{i}" for i in range(1, 10)]
 
 
 def test_apply_is_idempotent(target: Path) -> None:
@@ -58,12 +56,39 @@ def test_apply_is_idempotent(target: Path) -> None:
     assert snapshot(target) == first
 
 
-def test_revert_restores_clean_app_exactly(target: Path) -> None:
+def test_plant_then_revert_yields_identical_file_hashes(target: Path) -> None:
     before = snapshot(target)
     pp.run(target, revert=False)
+    assert snapshot(target) != before
     assert pp.run(target, revert=True) == 0
     assert snapshot(target) == before
-    assert not (target / "planted_problems.json").exists()
+
+
+def test_planted_problems_json_survives_plant_and_revert(target: Path) -> None:
+    path = target / "planted_problems.json"
+    before = path.read_bytes()
+    pp.run(target, revert=False)
+    assert path.read_bytes() == before
+    pp.run(target, revert=True)
+    assert path.read_bytes() == before
+
+
+def test_committed_ground_truth_matches_script() -> None:
+    committed = planted_truth.load(CLEAN_APP)
+    assert committed == {p["id"]: p for p in pp.GROUND_TRUTH}
+
+
+def test_ground_truth_has_required_fields_for_all_nine() -> None:
+    assert [p["id"] for p in pp.GROUND_TRUTH] == [f"P{i}" for i in range(1, 10)]
+    for p in pp.GROUND_TRUTH:
+        for key in planted_truth.REQUIRED_KEYS:
+            assert p[key], (p["id"], key)
+
+
+def test_history_entries_point_to_generator_truth_and_seed() -> None:
+    for p in pp.GROUND_TRUTH[5:]:
+        assert p["location"] == [pp.HISTORY_TRUTH]
+        assert p["details"]["seed"] == pp.gen_history.DEFAULT_SEED
 
 
 def test_revert_on_clean_is_noop(target: Path) -> None:
@@ -96,7 +121,9 @@ def test_cli_status_and_revert(target: Path, capsys: pytest.CaptureFixture[str])
 
 def test_p1_pins_are_older_than_clean() -> None:
     fixture = json.loads((ROOT / "tests/fixtures/pypi/ordertrack_planted_pins.json").read_text())
-    for pkg in ("requests", "pydantic", "jinja2"):
+    p1 = next(p for p in pp.GROUND_TRUTH if p["id"] == "P1")["details"]["packages"]
+    assert "jinja2" not in {x["name"] for x in p1}
+    for pkg in (x["name"] for x in p1):
         assert fixture[pkg]["pinned_exists"] and not fixture[pkg]["pinned_yanked"]
         assert fixture[pkg]["pinned"] != fixture[pkg]["latest"]
         assert f"{pkg}=={fixture[pkg]['pinned']}".lower() in pp.PLANTED_REQUIREMENTS.lower()
@@ -133,10 +160,10 @@ def test_planted_source_is_blind(target: Path) -> None:
 def test_p4_ground_truth_names_existing_tests(target: Path) -> None:
     pp.run(target, revert=False)
     source = (target / "tests/test_regressions.py").read_text()
-    p4 = planted_truth.load(target)["P4"]["details"]["tests"]
+    p4 = planted_truth.load(target)["P4"]["location"]
     assert len(p4) == 4
-    for t in p4:
-        assert f"def {t['id'].split('::')[1]}(" in source
+    for test_id in p4:
+        assert f"def {test_id.split('::')[1]}(" in source
     assert "time.sleep" in (target / "tests/test_orders_bulk.py").read_text()
 
 
@@ -144,6 +171,18 @@ def test_ground_truth_validation_rejects_bad_entries(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         planted_truth.merge(tmp_path, [{"id": "P1"}])
     with pytest.raises(ValueError):
-        planted_truth.validate(
-            {"id": "P99", "title": "", "module": "", "kind": "", "files": [], "details": {}}
-        )
+        planted_truth.validate({**pp.GROUND_TRUTH[0], "id": "P99"})
+    with pytest.raises(ValueError):
+        planted_truth.validate({**pp.GROUND_TRUTH[0], "location": []})
+
+
+def test_p1_pins_have_no_osv_advisory_in_recorded_batch() -> None:
+    batch = json.loads((ROOT / "tests/fixtures/osv/querybatch_p1_candidates.json").read_text())
+    answers = {
+        (q["package"]["name"], q["version"]): r
+        for q, r in zip(batch["request"]["queries"], batch["response"]["results"], strict=True)
+    }
+    p1 = next(p for p in pp.GROUND_TRUTH if p["id"] == "P1")["details"]["packages"]
+    assert p1
+    for pkg in p1:
+        assert answers[(pkg["name"], pkg["pinned"])] == {}, pkg

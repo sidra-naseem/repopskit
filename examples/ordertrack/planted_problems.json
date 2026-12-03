@@ -1,0 +1,201 @@
+{
+  "problems": [
+    {
+      "details": {
+        "no_advisory_proof": "tests/fixtures/osv/querybatch_p1_candidates.json",
+        "packages": [
+          {
+            "latest_at_build": "2.34.2",
+            "name": "requests",
+            "pinned": "2.33.1"
+          },
+          {
+            "latest_at_build": "2.14.4",
+            "name": "pydantic",
+            "pinned": "2.13.5"
+          }
+        ],
+        "source": "tests/fixtures/pypi/ordertrack_planted_pins.json"
+      },
+      "expected_detection": "Each listed package is pinned below its latest stable release.",
+      "expected_module": "dependency",
+      "how_to_verify": "Compare details.packages with tests/fixtures/pypi/ordertrack_planted_pins.json",
+      "id": "P1",
+      "kind": "outdated",
+      "location": [
+        "requirements.txt"
+      ]
+    },
+    {
+      "details": {
+        "advisory": "GHSA-v9pg-7xvm-68hf",
+        "aliases": [
+          "CVE-2026-53540",
+          "PYSEC-2026-3040"
+        ],
+        "expected_reachability": "reachable",
+        "fixed": "0.0.31",
+        "package": "python-multipart",
+        "pinned": "0.0.30",
+        "source": "tests/fixtures/osv/GHSA-v9pg-7xvm-68hf.json",
+        "vulnerable_symbol": "python_multipart.parse_form"
+      },
+      "expected_detection": "GHSA-v9pg-7xvm-68hf on python-multipart 0.0.30, reachable via parse_form.",
+      "expected_module": "cve",
+      "how_to_verify": "Advisory and fixed version in tests/fixtures/osv/GHSA-v9pg-7xvm-68hf.json; app/forms.py imports and calls parse_form.",
+      "id": "P2",
+      "kind": "vulnerable_reachable",
+      "location": [
+        "requirements.txt",
+        "app/forms.py"
+      ]
+    },
+    {
+      "details": {
+        "advisory": "GHSA-cpwx-vrp4-4pq7",
+        "aliases": [
+          "CVE-2025-27516",
+          "PYSEC-2026-1471"
+        ],
+        "expected_reachability": "unreachable",
+        "fixed": "3.1.6",
+        "package": "jinja2",
+        "pinned": "3.1.5",
+        "source": "tests/fixtures/osv/GHSA-cpwx-vrp4-4pq7.json",
+        "vulnerable_symbol": "jinja2.sandbox.SandboxedEnvironment"
+      },
+      "expected_detection": "GHSA-cpwx-vrp4-4pq7 on jinja2 3.1.5, unreachable (sandbox never imported).",
+      "expected_module": "cve",
+      "how_to_verify": "Advisory in tests/fixtures/osv/GHSA-cpwx-vrp4-4pq7.json; grep app/ for jinja2.sandbox finds nothing.",
+      "id": "P3",
+      "kind": "vulnerable_unreachable",
+      "location": [
+        "requirements.txt"
+      ]
+    },
+    {
+      "details": {
+        "healthy_suite_excludes": [
+          "tests/test_regressions.py"
+        ],
+        "tests": [
+          {
+            "cause": "time",
+            "id": "test_updated_at_same_second_after_status_change",
+            "rate": 0.25
+          },
+          {
+            "cause": "ordering",
+            "id": "test_status_names_listed_in_order",
+            "rate": 0.5
+          },
+          {
+            "cause": "shared_state",
+            "id": "test_orders_start_empty",
+            "rate": 0.5
+          },
+          {
+            "cause": "random",
+            "id": "test_upstream_latency_within_budget",
+            "rate": 0.25
+          }
+        ]
+      },
+      "expected_detection": "All four tests are classified flaky: time, ordering, shared state, random.",
+      "expected_module": "flaky",
+      "how_to_verify": "Run `pytest tests/test_regressions.py` repeatedly with pytest-randomly; each test fails sometimes.",
+      "id": "P4",
+      "kind": "flaky_tests",
+      "location": [
+        "tests/test_regressions.py::test_updated_at_same_second_after_status_change",
+        "tests/test_regressions.py::test_status_names_listed_in_order",
+        "tests/test_regressions.py::test_orders_start_empty",
+        "tests/test_regressions.py::test_upstream_latency_within_budget"
+      ]
+    },
+    {
+      "details": {
+        "findings": [
+          "no_pip_cache",
+          "serial_jobs",
+          "time_sleep_in_fixture"
+        ],
+        "sleep_seconds_per_test": 1.5
+      },
+      "expected_detection": "No pip cache, serial jobs, time.sleep in a fixture.",
+      "expected_module": "bottleneck",
+      "how_to_verify": "ci.yml has no `cache: pip` and `needs:` chains; test_orders_bulk.py sleeps in a fixture.",
+      "id": "P5",
+      "kind": "slow_ci",
+      "location": [
+        ".github/workflows/ci.yml",
+        "tests/test_orders_bulk.py"
+      ]
+    },
+    {
+      "details": {
+        "command": "python scripts/gen_history.py --seed 42",
+        "generator": "scripts/gen_history.py",
+        "ground_truth": "fixtures/ground_truth.json",
+        "seed": 42
+      },
+      "expected_detection": "35 Conventional Commits across 35 PRs; the `!` commits make the next bump major.",
+      "expected_module": "release",
+      "how_to_verify": "Compare the generated pulls.json with details in the generator ground_truth.json (P6).",
+      "id": "P6",
+      "kind": "commit_history",
+      "location": [
+        "fixtures/ground_truth.json"
+      ]
+    },
+    {
+      "details": {
+        "command": "python scripts/gen_history.py --seed 42",
+        "generator": "scripts/gen_history.py",
+        "ground_truth": "fixtures/ground_truth.json",
+        "seed": 42
+      },
+      "expected_detection": "One PR open 5+ days with no review.",
+      "expected_module": "friction",
+      "how_to_verify": "Find the open PR with empty reviews in pulls.json / reviews.json (P7 gives its number).",
+      "id": "P7",
+      "kind": "stale_pr",
+      "location": [
+        "fixtures/ground_truth.json"
+      ]
+    },
+    {
+      "details": {
+        "command": "python scripts/gen_history.py --seed 42",
+        "generator": "scripts/gen_history.py",
+        "ground_truth": "fixtures/ground_truth.json",
+        "seed": 42
+      },
+      "expected_detection": "The `test` job is retried in about 30% of runs.",
+      "expected_module": "friction",
+      "how_to_verify": "Count runs with run_attempt > 1 in runs.json.",
+      "id": "P8",
+      "kind": "retried_job",
+      "location": [
+        "fixtures/ground_truth.json"
+      ]
+    },
+    {
+      "details": {
+        "command": "python scripts/gen_history.py --seed 42",
+        "generator": "scripts/gen_history.py",
+        "ground_truth": "fixtures/ground_truth.json",
+        "seed": 42
+      },
+      "expected_detection": "Several bot PRs share one title and one file list.",
+      "expected_module": "traffic",
+      "how_to_verify": "Group pulls.json by (title, files); P9 lists the PR numbers.",
+      "id": "P9",
+      "kind": "duplicate_prs",
+      "location": [
+        "fixtures/ground_truth.json"
+      ]
+    }
+  ],
+  "schema_version": 1
+}

@@ -15,14 +15,14 @@ Current phase: **2 OrderTrack** done (parts A and B). Next: 3 Metrics
 | 9 Polish | todo |
 
 ## Last session
-Phase 2 part B: `scripts/plant_problems.py` (P1-P5, idempotent, `--revert`, `--status`, `--dry-run`, refuses unknown content), `scripts/gen_history.py` (P6-P9: 35 backdated Conventional Commits in a separate repo under `out/`, synthetic PR/review/run/job fixtures, `--seed`, `--end-date`), `scripts/planted_truth.py`. Versions verified on OSV/PyPI and recorded in `tests/fixtures/osv|pypi/`: P2 python-multipart 0.0.30 (GHSA-v9pg-7xvm-68hf), P3 jinja2 3.1.5 (GHSA-cpwx-vrp4-4pq7), P1 requests 2.33.0 / pydantic 2.9.2 / jinja2 3.1.5. Planted app run in a temp copy: healthy suite passes (56), all four flaky tests fail intermittently. ADR-011, ADR-012. `examples/ordertrack` itself stays clean (52 tests). Root suite 51 tests.
+Phase 2 cleanup after part B review. `planted_problems.json` is now committed with P1-P9 in the skill's schema (id, kind, location, expected_module, expected_detection, how_to_verify, details); plant/revert rewrite it identically and never delete it; P6-P9 point to the generator output and carry seed 42. Plant/revert test moved to `tests/scripts/` and compares sha256 hashes. P1 re-chosen with `scripts/record_p1_fixtures.py` (one approved batch: 2 PyPI GETs, 1 OSV querybatch, 2 vuln GETs; full responses saved): requests 2.33.1 and pydantic 2.13.5 have no OSV advisory; jinja2 3.1.5 is P3 only. Docs updated: requirements §5, ADR-009 addendum, plant-problem skill, development-plan §3 first step. Ruff, mypy, pytest green.
 
 ## Next step
-Run §3 prompt from `docs/development-plan.md` (Metrics Engine).
+Run §3 prompt from `docs/development-plan.md` (Metrics Engine), starting with `--record` of real GitHub PR, review and run responses.
 
 ## Open questions
-- Reviewer minor from part A left open: `fastapi.testclient` warns httpx is deprecated in favour of `httpx2`.
-- PR and review payload fields in the generated fixtures are synthetic: TODO(verify) against a real capture (not listed in `docs/external-apis.md`).
+- The planted pins requests 2.33.1 / pydantic 2.13.5 were not test-installed with the other planted pins (no further network used); resolution against fastapi 0.165.0 is unverified.
+- `fastapi.testclient` warns httpx is deprecated in favour of `httpx2`; left as is.
+- PR/review payload fields in generated fixtures are synthetic (TODO(verify), resolved by the §3 first step).
 - SQLAlchemy 2.0.50 / pytest 8.4.2 pins not re-verified on PyPI (ADR-010).
-- Planted jinja2 3.1.5 serves both P1 and P3 (ADR-011); say if P3 should be a different package.
-- P6-P9 ground truth is in the generator output only, not in `examples/ordertrack/planted_problems.json` (ADR-012).
+- ADR-009 got the demo-repo exclusion note; ADR-007 is the demo-repo ADR, move it there if preferred.

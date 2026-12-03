@@ -1,5 +1,6 @@
 import json
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime
@@ -7,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import gen_history as gh  # noqa: E402
 
@@ -21,6 +22,7 @@ def make_source(root: Path) -> Path:
     src = root / "src"
     (src / "app").mkdir(parents=True)
     (src / "app" / "main.py").write_text("x = 1\n")
+    shutil.copy(ROOT / "examples" / "ordertrack" / "planted_problems.json", src)
     return src
 
 
@@ -151,7 +153,8 @@ def test_fixtures_link_runs_to_real_commits(generated: tuple[Path, gh.Plan]) -> 
     runs = json.loads((out / "fixtures" / "runs.json").read_text())["workflow_runs"]
     assert runs and all(r["head_sha"] in shas for r in runs)
     truth = json.loads((out / "fixtures" / "ground_truth.json").read_text())
-    assert [p["id"] for p in truth["problems"]] == ["P6", "P7", "P8", "P9"]
+    assert [p["id"] for p in truth["problems"]] == [f"P{i}" for i in range(1, 10)]
+    assert all(p["details"]["seed"] == 7 for p in truth["problems"][5:])
     assert "TODO(verify)" in (out / "fixtures" / "README.md").read_text()
 
 

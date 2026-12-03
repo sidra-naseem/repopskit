@@ -1,3 +1,5 @@
 # OSV captures
-`GHSA-v9pg-7xvm-68hf.json` (python-multipart 0.0.30, P2) and `GHSA-cpwx-vrp4-4pq7.json` (jinja2 3.1.5, P3): full responses from `GET https://api.osv.dev/v1/vulns/{id}`, captured 2026-12-03. Pins confirmed with `POST /v1/query` (python-multipart 0.0.30 matches one advisory; jinja2 3.1.5 matches one advisory). Not edited.
+`GHSA-v9pg-7xvm-68hf.json` (python-multipart 0.0.30, P2) and `GHSA-cpwx-vrp4-4pq7.json` (jinja2 3.1.5, P3): full responses from `GET https://api.osv.dev/v1/vulns/{id}`, captured 2026-12-03. Pins confirmed with `POST /v1/query` (python-multipart 0.0.30 matches one advisory; jinja2 3.1.5 matches one advisory). Not edited (full, untrimmed responses).
 `tests/fixtures/pypi/ordertrack_planted_pins.json` and `ordertrack_pytest_randomly.json` hold the PyPI facts (latest, pinned exists, not yanked) for the planted pins; reduced from full responses by a script.
+
+`querybatch_p1_candidates.json` (captured 2026-12-03, full): the request body and full response of one `POST /v1/querybatch` for the P1 candidates chosen by `scripts/record_p1_fixtures.py`. An empty `{}` result means no advisory. requests 2.33.1, pydantic 2.13.5 and 2.12.5 have none (valid P1 pins); requests 2.32.5 has GHSA-gc5v-m9x4-r6x2 / PYSEC-2026-2275 (rejected; full records saved as `GHSA-gc5v-m9x4-r6x2.json` and `PYSEC-2026-2275.json`).
