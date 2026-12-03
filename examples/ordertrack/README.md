@@ -1,5 +1,5 @@
 # OrderTrack (sample target app)
-Specification: `docs/requirements.md` §5 and `docs/database-design.md` §A. Planted problems are applied only by `scripts/plant_problems.py` (not yet built; this is the clean baseline).
+Specification: `docs/requirements.md` §5 and `docs/database-design.md` §A. Planted problems are applied only by `scripts/plant_problems.py`; this directory is the clean baseline. `scripts/gen_history.py` builds a separate synthetic git history under `out/`.
 
 ## Run
 ```

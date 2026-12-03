@@ -1,0 +1,6 @@
+{
+  "pytest-randomly": {
+    "latest": "5.1.0",
+    "requires_python": ">=3.11"
+  }
+}

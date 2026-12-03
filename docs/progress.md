@@ -1,11 +1,11 @@
 # Progress (update at the end of every session)
 
-Current phase: **2 OrderTrack** — Phase 2 part A done (clean app); part B (plant script, history generator) todo
+Current phase: **2 OrderTrack** done (parts A and B). Next: 3 Metrics
 
 | Phase | Status |
 |---|---|
 | 1 Foundation | done |
-| 2 OrderTrack | Phase 2 part A done |
+| 2 OrderTrack | done |
 | 3 Metrics | todo |
 | 4 Release | todo |
 | 5 Dependency | todo |
@@ -15,12 +15,14 @@ Current phase: **2 OrderTrack** — Phase 2 part A done (clean app); part B (plant
 | 9 Polish | todo |
 
 ## Last session
-Phase 2 part A: clean OrderTrack in `examples/ordertrack/` (FastAPI, SQLAlchemy 2, Jinja2 + vendored htmx 2.0.11). 52 tests, all green offline in ~2.5 s; ruff/mypy clean; clean `requirements.txt` and `.github/workflows/ci.yml`. No planted problems, no `planted_problems.json`. ADR-009, ADR-010. Pins checked against PyPI (summary fixture in `tests/fixtures/pypi/`).
+Phase 2 part B: `scripts/plant_problems.py` (P1-P5, idempotent, `--revert`, `--status`, `--dry-run`, refuses unknown content), `scripts/gen_history.py` (P6-P9: 35 backdated Conventional Commits in a separate repo under `out/`, synthetic PR/review/run/job fixtures, `--seed`, `--end-date`), `scripts/planted_truth.py`. Versions verified on OSV/PyPI and recorded in `tests/fixtures/osv|pypi/`: P2 python-multipart 0.0.30 (GHSA-v9pg-7xvm-68hf), P3 jinja2 3.1.5 (GHSA-cpwx-vrp4-4pq7), P1 requests 2.33.0 / pydantic 2.9.2 / jinja2 3.1.5. Planted app run in a temp copy: healthy suite passes (56), all four flaky tests fail intermittently. ADR-011, ADR-012. `examples/ordertrack` itself stays clean (52 tests). Root suite 51 tests.
 
 ## Next step
-Phase 2 part B: `scripts/plant_problems.py` (P1-P5, `--revert`), `scripts/gen_history.py` (P6-P9), `planted_problems.json`. Verify P1-P3 versions against OSV/PyPI first (ask before network).
+Run Â§3 prompt from `docs/development-plan.md` (Metrics Engine).
 
 ## Open questions
-- `fastapi.testclient` warns that httpx is deprecated in favour of `httpx2`; left as is (not verified what `httpx2` is). Decide in part B.
-- SQLAlchemy 2.0.50 / pytest 8.4.2 pins not re-verified on PyPI (see ADR-010).
-- Reviewer minor 4 (httpx deprecation warning) left open. `examples/ordertrack` tests are not part of root `pytest`; CI for them runs only if the dir becomes its own repo.
+- Reviewer minor from part A left open: `fastapi.testclient` warns httpx is deprecated in favour of `httpx2`.
+- PR and review payload fields in the generated fixtures are synthetic: TODO(verify) against a real capture (not listed in `docs/external-apis.md`).
+- SQLAlchemy 2.0.50 / pytest 8.4.2 pins not re-verified on PyPI (ADR-010).
+- Planted jinja2 3.1.5 serves both P1 and P3 (ADR-011); say if P3 should be a different package.
+- P6-P9 ground truth is in the generator output only, not in `examples/ordertrack/planted_problems.json` (ADR-012).

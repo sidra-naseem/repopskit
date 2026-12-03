@@ -1,0 +1,30 @@
+{
+  "requests": {
+    "latest": "2.34.2",
+    "pinned": "2.33.0",
+    "pinned_exists": true,
+    "pinned_yanked": false,
+    "pinned_upload_time": "2026-03-25T15:10:40.382036Z"
+  },
+  "pydantic": {
+    "latest": "2.14.4",
+    "pinned": "2.9.2",
+    "pinned_exists": true,
+    "pinned_yanked": false,
+    "pinned_upload_time": "2024-09-17T15:59:51.827231Z"
+  },
+  "jinja2": {
+    "latest": "3.1.6",
+    "pinned": "3.1.5",
+    "pinned_exists": true,
+    "pinned_yanked": false,
+    "pinned_upload_time": "2024-12-21T18:30:19.133079Z"
+  },
+  "python-multipart": {
+    "latest": "0.0.34",
+    "pinned": "0.0.30",
+    "pinned_exists": true,
+    "pinned_yanked": false,
+    "pinned_upload_time": "2026-05-31T19:24:53.814166Z"
+  }
+}
