@@ -28,3 +28,8 @@ def test_config_validate_fails_with_exit_1_on_bad_file(tmp_path: Path) -> None:
     p.write_text("version: 1\nrepo: o/r\nmode: yolo\n", encoding="utf-8")
     r = runner.invoke(app, ["config", "validate", str(p)])
     assert r.exit_code == 1
+
+
+def test_config_validate_fails_with_exit_1_on_missing_file(tmp_path: Path) -> None:
+    r = runner.invoke(app, ["config", "validate", str(tmp_path / "nope.yml")])
+    assert r.exit_code == 1

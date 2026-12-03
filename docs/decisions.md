@@ -24,4 +24,4 @@ Decision: AST import/call scan; result is reachable/unreachable/unknown; unknown
 Decision: Develop inside the monorepo; publish it to a separate `ordertrack-demo` GitHub repo for live demos. Consequence: `scripts/` can copy it out.
 
 ## ADR-008 Audit record carries a deterministic `audit_id` — Accepted
-Decision: Besides the 8 fields in architecture.md §Audit, each record has `audit_id` = first 12 hex of sha256(ts, module, action, target), needed by the PR/issue footer. `inputs_hash` is sha256 of canonical (sorted-key) JSON. Consequence: Same inputs + FixedClock give identical records; two identical actions at the same instant share an id.
+Decision: Besides the 8 fields in architecture.md §Audit, each record has `audit_id` = first 12 hex of sha256(ts, module, action, target, inputs_hash), needed by the PR/issue footer. `inputs_hash` is sha256 of canonical (sorted-key) JSON. Consequence: Same inputs + FixedClock give identical records; only fully identical actions at the same instant share an id. `Action` lives in `models.py` as architecture.md states.

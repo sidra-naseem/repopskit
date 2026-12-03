@@ -49,3 +49,16 @@ def test_audit_id_is_deterministic(tmp_path: Path) -> None:
     a = log.record("m", "a", "t", "dry-run", {}, "planned", "r")
     b = log.record("m", "a", "t", "dry-run", {}, "planned", "r")
     assert a.audit_id == b.audit_id
+
+
+def test_audit_id_differs_when_inputs_differ_at_same_instant(tmp_path: Path) -> None:
+    log, _ = _log(tmp_path)
+    a = log.record("m", "a", "t", "dry-run", {"x": 1}, "planned", "r")
+    b = log.record("m", "a", "t", "dry-run", {"x": 2}, "planned", "r")
+    assert a.audit_id != b.audit_id
+
+
+def test_record_creates_missing_nested_parent_directories(tmp_path: Path) -> None:
+    path = tmp_path / "sub" / "dir" / "audit.jsonl"
+    AuditLog(path, FixedClock(T)).record("m", "a", "t", "apply", {}, "done", "r")
+    assert path.exists()
