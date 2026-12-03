@@ -1,0 +1,40 @@
+# RepOpsKit policy file. Validated by repopskit.config.Settings (pydantic). Unknown keys are errors.
+version: 1
+mode: dry-run            # dry-run | apply   (dry-run never writes to GitHub)
+repo: owner/ordertrack-demo
+llm:
+  enabled: true
+  model: claude-sonnet-5-5   # verify against current Anthropic docs before changing
+  max_tokens: 800
+  monthly_budget_usd: 5.0
+release:
+  pre_1_0_breaking_bumps_minor: true
+  risky_if_files_changed_over: 40
+  critical_paths: ["src/", "app/"]
+  require_human_approval: true
+dependencies:
+  group_by: ecosystem_and_semver   # one PR per (ecosystem, patch|minor|major)
+  auto_merge:
+    enabled: false
+    max_risk_score: 20
+    allowed_bumps: [patch]
+    require_green_ci: true
+cve:
+  min_severity: medium             # low|medium|high|critical
+  reachability: true
+  sla_days: {critical: 2, high: 7, medium: 30, low: 90}
+metrics:
+  window_days: 30
+  anomaly:
+    method: rolling_mad
+    window_runs: 20
+    threshold: 3.5
+flaky:
+  min_runs: 5
+  quarantine_threshold: 0.6
+friction:
+  stale_pr_hours: 48
+  retry_rate_threshold: 0.2
+  max_issues_per_run: 3
+audit:
+  path: out/audit.jsonl
