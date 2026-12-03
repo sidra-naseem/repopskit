@@ -1,0 +1,109 @@
+"""Settings model and loader for repopskit.yml (unknown keys are errors)."""
+
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from repopskit.errors import ConfigError
+
+Severity = Literal["low", "medium", "high", "critical"]
+Bump = Literal["patch", "minor", "major"]
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class LLMSettings(_Strict):
+    enabled: bool = True
+    model: str = "claude-sonnet-5-5"
+    max_tokens: int = 800
+    monthly_budget_usd: float = 5.0
+
+
+class ReleaseSettings(_Strict):
+    pre_1_0_breaking_bumps_minor: bool = True
+    risky_if_files_changed_over: int = 40
+    critical_paths: list[str] = ["src/", "app/"]
+    require_human_approval: bool = True
+
+
+class AutoMergeSettings(_Strict):
+    enabled: bool = False
+    max_risk_score: int = 20
+    allowed_bumps: list[Bump] = ["patch"]
+    require_green_ci: bool = True
+
+
+class DependencySettings(_Strict):
+    group_by: Literal["ecosystem_and_semver"] = "ecosystem_and_semver"
+    auto_merge: AutoMergeSettings = AutoMergeSettings()
+
+
+class CveSettings(_Strict):
+    min_severity: Severity = "medium"
+    reachability: bool = True
+    sla_days: dict[Severity, int] = {"critical": 2, "high": 7, "medium": 30, "low": 90}
+
+
+class AnomalySettings(_Strict):
+    method: Literal["rolling_mad"] = "rolling_mad"
+    window_runs: int = 20
+    threshold: float = 3.5
+
+
+class MetricsSettings(_Strict):
+    window_days: int = 30
+    anomaly: AnomalySettings = AnomalySettings()
+
+
+class FlakySettings(_Strict):
+    min_runs: int = 5
+    quarantine_threshold: float = 0.6
+
+
+class FrictionSettings(_Strict):
+    stale_pr_hours: int = 48
+    retry_rate_threshold: float = 0.2
+    max_issues_per_run: int = 3
+
+
+class AuditSettings(_Strict):
+    path: str = "out/audit.jsonl"
+
+
+class Settings(_Strict):
+    """Root config. Default mode is dry-run: nothing writes to GitHub unless set to apply."""
+
+    version: Literal[1] = 1
+    mode: Literal["dry-run", "apply"] = "dry-run"
+    repo: str
+    llm: LLMSettings = LLMSettings()
+    release: ReleaseSettings = ReleaseSettings()
+    dependencies: DependencySettings = DependencySettings()
+    cve: CveSettings = CveSettings()
+    metrics: MetricsSettings = MetricsSettings()
+    flaky: FlakySettings = FlakySettings()
+    friction: FrictionSettings = FrictionSettings()
+    audit: AuditSettings = AuditSettings()
+
+
+def load_settings(path: Path) -> Settings:
+    """Load and validate a config file; raise ConfigError with a readable message."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError as e:
+        raise ConfigError(f"config file not found: {path}") from e
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        raise ConfigError(f"invalid YAML in {path}: {e}") from e
+    if not isinstance(data, dict):
+        raise ConfigError(f"{path}: top level must be a mapping")
+    try:
+        return Settings.model_validate(data)
+    except ValidationError as e:
+        lines = [f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors()]
+        raise ConfigError(f"{path}: " + "; ".join(lines)) from e

@@ -1,10 +1,10 @@
 # Progress (update at the end of every session)
 
-Current phase: **1 Foundation** (not started)
+Current phase: **2 OrderTrack** (Phase 1 done)
 
 | Phase | Status |
 |---|---|
-| 1 Foundation | todo |
+| 1 Foundation | done |
 | 2 OrderTrack | todo |
 | 3 Metrics | todo |
 | 4 Release | todo |
@@ -15,10 +15,10 @@ Current phase: **1 Foundation** (not started)
 | 9 Polish | todo |
 
 ## Last session
-(none)
+Phase 1: errors, clock, config (strict pydantic, validates shipped repopskit.yml), audit (JSONL + audit_id, ADR-008), models skeleton, CLI `version` and `config validate`. 22 tests, coverage 92%, ruff/mypy clean. `.vscode/extensions.json` already existed. CI itself not run (local gates only).
 
 ## Next step
-Run §1 prompt from `docs/development-plan.md`.
+Run §2 prompt from `docs/development-plan.md` (OrderTrack).
 
 ## Open questions
 (none)
