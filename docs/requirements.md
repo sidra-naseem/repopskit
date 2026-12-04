@@ -67,7 +67,7 @@ The file is committed (excluded from the published demo repo), holds all of P1-P
 |---|---|---|
 | P1 | `requirements.txt` pins old versions of `requests` and `pydantic` (versions chosen so a newer release exists and OSV reports no advisory for them; confirmed from recorded PyPI/OSV fixtures). `jinja2` 3.1.5 is outdated too but counts as P3 only | Dependency Agent |
 | P2 | One pinned dependency with a real, OSV-confirmed advisory whose vulnerable code path IS used (candidates to verify via OSV: an old `starlette` or `python-multipart`) | CVE Agent (reachable) |
-| P3 | One pinned dependency with a real OSV advisory whose vulnerable symbol is imported nowhere or never called | CVE Agent (unreachable → deprioritised) |
+| P3 | One pinned dependency with a real OSV advisory whose vulnerable symbol is used nowhere. For jinja2 GHSA-cpwx-vrp4-4pq7 the symbol is the `\|attr` filter (`jinja2.filters.do_attr`, per fix commit 90457bbf), so reachability scans templates (`*.html`, `*.jinja`, `*.j2`, `templates/`) for `\|attr` plus Python references; `jinja2.sandbox` is only the exploit precondition and is reported separately | CVE Agent (unreachable → deprioritised) |
 | P4 | 4 flaky tests: time-based, set/dict ordering, shared DB state, seeded-random failure at 20–30% rate | Flaky classifier |
 | P5 | Slow CI: no pip cache, serial jobs, `time.sleep` in a fixture | Bottleneck detector |
 | P6 | 30+ Conventional Commit commits across 30+ PRs, mixed feat/fix/chore/`!` | Release Agent |

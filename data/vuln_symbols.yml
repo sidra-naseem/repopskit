@@ -15,12 +15,17 @@ GHSA-v9pg-7xvm-68hf:
 GHSA-cpwx-vrp4-4pq7:
   package: jinja2
   symbols:
+    - jinja2.filters.do_attr
+  template_filters:
+    - attr
+  context_symbols:
     - jinja2.sandbox
-    - jinja2.sandbox.SandboxedEnvironment
-    - jinja2.sandbox.ImmutableSandboxedEnvironment
-  source: https://github.com/pallets/jinja/security/advisories/GHSA-cpwx-vrp4-4pq7
-  confidence: inferred
+  source: https://github.com/pallets/jinja/commit/90457bbf33b8662926ae65cdde4c4c32e756e403
+  confidence: stated
+  precondition: >-
+    Exploitation needs attacker-controlled templates rendered in a sandboxed environment
+    (advisory text).
   note: >-
-    symbol inferred from the advisory text, not named by it. The advisory says "Jinja sandboxed
-    environment" and the |attr filter. Any import or use of jinja2.sandbox counts as reachable.
-    TODO(verify): check against the fix commit 90457bbf33b8662926ae65cdde4c4c32e756e403.
+    Verified against the fix commit: it changes do_attr in src/jinja2/filters.py (the `|attr`
+    filter) to go through env.getattr; sandbox.py is not changed. `|attr` is the vulnerable
+    code path. jinja2.sandbox is only the precondition and is reported separately.

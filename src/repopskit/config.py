@@ -46,6 +46,7 @@ class DependencySettings(_Strict):
 class CveSettings(_Strict):
     min_severity: Severity = "medium"
     reachability: bool = True
+    template_extensions: list[str] = [".html", ".jinja", ".j2"]  # scanned for template filters
     sla_days: dict[Severity, int] = {"critical": 2, "high": 7, "medium": 30, "low": 90}
 
 

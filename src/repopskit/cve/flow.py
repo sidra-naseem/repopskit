@@ -83,6 +83,10 @@ def impact_text(f: Finding) -> str:
             "Whether your code uses the affected code could not be determined; "
             "treat it as reachable and review it."
         )
+    if r.context_note:
+        parts.append(f"Sandbox: {r.context_note}.")
+    if r.precondition:
+        parts.append(f"Precondition: {r.precondition}")
     parts.append(
         f"Upgrade to {f.fixed_version}."
         if f.fixed_version
@@ -129,6 +133,10 @@ def scan_vulns(
                 source_root,
                 entry.symbols if entry else None,
                 entry.confidence if entry else "stated",
+                template_filters=entry.template_filters if entry else None,
+                template_extensions=tuple(cfg.cve.template_extensions),
+                context_symbols=entry.context_symbols if entry else None,
+                precondition=entry.precondition if entry else "",
             )
             sev = extract_severity(adv)
             f = Finding(

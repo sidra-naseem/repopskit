@@ -39,7 +39,7 @@ python-multipart==0.0.34
 
 # P1: requests and pydantic are behind the latest release (no OSV advisory on either pin).
 # P2: python-multipart 0.0.30 has GHSA-v9pg-7xvm-68hf; app/forms.py calls parse_form.
-# P3: jinja2 3.1.5 has GHSA-cpwx-vrp4-4pq7; the sandbox is never used.
+# P3: jinja2 3.1.5 has GHSA-cpwx-vrp4-4pq7; the |attr filter is never used.
 PLANTED_REQUIREMENTS = """\
 fastapi==0.165.0
 uvicorn==0.55.0
@@ -312,16 +312,17 @@ GROUND_TRUTH: list[dict[str, Any]] = [
         "kind": "vulnerable_unreachable",
         "location": ["requirements.txt"],
         "expected_module": "cve",
-        "expected_detection": "GHSA-cpwx-vrp4-4pq7 on jinja2 3.1.5, unreachable (sandbox never imported).",
+        "expected_detection": "GHSA-cpwx-vrp4-4pq7 on jinja2 3.1.5, unreachable (no |attr filter in templates or Python; jinja2.sandbox reported separately as unused).",
         "how_to_verify": f"Advisory in {FIXTURES}/osv/GHSA-cpwx-vrp4-4pq7.json; "
-        "grep app/ for jinja2.sandbox finds nothing.",
+        'grep app/ (templates and Python) for "|attr" and "do_attr" finds nothing; '
+        "fix commit 90457bbf changes do_attr in jinja2/filters.py.",
         "details": {
             "package": "jinja2",
             "pinned": "3.1.5",
             "advisory": "GHSA-cpwx-vrp4-4pq7",
             "aliases": ["CVE-2025-27516", "PYSEC-2026-1471"],
             "fixed": "3.1.6",
-            "vulnerable_symbol": "jinja2.sandbox.SandboxedEnvironment",
+            "vulnerable_symbol": "jinja2.filters.do_attr (the |attr filter)",
             "expected_reachability": "unreachable",
             "source": f"{FIXTURES}/osv/GHSA-cpwx-vrp4-4pq7.json",
         },
