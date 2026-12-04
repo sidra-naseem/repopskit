@@ -1,0 +1,32 @@
+name: release
+# Reusable workflow: call with `uses: <owner>/repopskit/.github/workflows/release.yml@<ref>`.
+on:
+  workflow_call:
+    inputs:
+      repopskit-ref:
+        description: Git ref of RepOpsKit to install
+        type: string
+        default: main
+      config:
+        description: Path to repopskit.yml in the calling repository
+        type: string
+        default: repopskit.yml
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "git+https://github.com/${{ github.repository_owner }}/repopskit@${REF}"
+        env:
+          REF: ${{ inputs.repopskit-ref }}
+      - name: Release plan (dry-run; writes nothing to GitHub)
+        env:
+          CONFIG: ${{ inputs.config }}
+        run: repopskit release plan --config "$CONFIG" --repo-path .
