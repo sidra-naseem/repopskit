@@ -43,6 +43,6 @@ Phase 7: ML layer per `docs/development-plan.md` §7.
 - ADR-009 got the demo-repo exclusion note; ADR-007 is the demo-repo ADR, move it there if preferred.
 - Phase 4: LLM wrapper (cache, budget, `llm_calls`) not built (ADR-016); release apply mode needs the create-PR API verified (ADR-015).
 - Phase 5: only requests/pydantic have full PyPI fixtures; other packages report 'no PyPI data'. Live `deps` path and `deps.yml` never exercised. Apply mode (create PR) not built.
-- Phase 6 reviewer, not fixed: legacy `multipart` import name (pre-rename python-multipart) is not in vuln_symbols (unverified); framework-mediated use (FastAPI `Form`/`UploadFile` calls parse_form internally) reports unreachable, only caveated; querybatch pagination not followed; two advisories on one package give two PRs.
-- Phase 6 OPEN: verify the P3 symbol (`jinja2.sandbox`, inferred from advisory text) against the fix commit 90457bbf33b8662926ae65cdde4c4c32e756e403.
+- Phase 6 reviewer, not fixed: legacy `multipart` import name (pre-rename python-multipart) is not in vuln_symbols (unverified); framework-mediated use is now handled by ADR-021 (name-based, file-local); querybatch pagination not followed; two advisories on one package give two PRs.
 - Phase 6: apply mode (create fix PR) not built; live OSV client and querybatch pagination (`next_page_token`) unverified; `cve report` reads a records JSON file (no detection-time store yet); two advisories on one package give two PRs. P2 is reachable but low severity, so the default `min_severity: medium` skips it in `plan`.
+- Phase 6: framework-implied reachability added (`data/framework_implied.yml`, ADR-021); python-multipart only. Doc pages backing the mapping not recorded (TODO(verify)).

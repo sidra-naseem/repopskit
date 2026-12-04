@@ -56,14 +56,20 @@ def test_scan_finds_p2_reachable_with_call_evidence(app: Path) -> None:
 
 
 def test_scan_finds_p3_unreachable_with_caveat_wording(app: Path) -> None:
+    (app / "app" / "templates").mkdir()
+    (app / "app" / "templates" / "index.html").write_text("<p>{{ order.id }}</p>\n")
     _, scan = run(app)
     f = next(x for x in scan.findings if x.advisory_id == "GHSA-cpwx-vrp4-4pq7")
     assert (f.fixed_version, f.severity) == ("3.1.6", "medium")
     assert f.reachability.status == "unreachable"
     assert f.reachability.label == (
-        "unreachable (symbol inferred from advisory text; "
-        "dynamic imports and transitive use are not detected)"
+        "unreachable (1 template file(s) scanned; "
+        "dynamic template loading and user-supplied templates are not detected)"
     )
+    assert (
+        f.reachability.context_note == "jinja2.sandbox is not used (no import or reference found)"
+    )
+    assert "Dynamic template loading and user-supplied templates" in f.reachability.limits
 
 
 def test_unaffected_pins_have_no_findings(app: Path) -> None:

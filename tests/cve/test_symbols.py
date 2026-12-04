@@ -27,14 +27,15 @@ def test_every_source_url_is_a_reference_of_the_recorded_advisory(gid: str) -> N
     assert entry.source in {r.url for r in adv.references}
 
 
-def test_p3_is_marked_inferred_and_p2_stated() -> None:
+def test_p3_is_the_attr_filter_sourced_to_the_fix_commit() -> None:
     syms = load_symbols(ROOT / "data" / "vuln_symbols.yml")
     p3 = syms["GHSA-cpwx-vrp4-4pq7"]
-    assert p3.confidence == "inferred"
-    assert "inferred from the advisory text, not named by it" in p3.note
-    assert p3.symbols[0] == "jinja2.sandbox"
-    assert "jinja2.sandbox.SandboxedEnvironment" in p3.symbols
-    assert "jinja2.sandbox.ImmutableSandboxedEnvironment" in p3.symbols
+    assert p3.symbols == ["jinja2.filters.do_attr"]
+    assert p3.template_filters == ["attr"]
+    assert p3.source.endswith("/commit/90457bbf33b8662926ae65cdde4c4c32e756e403")
+    assert p3.context_symbols == ["jinja2.sandbox"]  # precondition, not the symbol
+    assert "attacker-controlled templates" in p3.precondition
+    assert not any(x.startswith("jinja2.sandbox") for x in p3.symbols)
     assert syms["GHSA-v9pg-7xvm-68hf"].confidence == "stated"
 
 

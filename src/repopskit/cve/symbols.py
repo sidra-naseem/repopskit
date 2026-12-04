@@ -18,6 +18,9 @@ class SymbolEntry(BaseModel):
     source: str
     confidence: Literal["stated", "inferred"]
     note: str = ""
+    template_filters: list[str] = []  # Jinja filter names to look for as `|name` in templates
+    context_symbols: list[str] = []  # reported on a separate line; never change the status
+    precondition: str = ""  # what an attacker needs; informational, never changes the status
 
 
 def load_symbols(path: Path) -> dict[str, SymbolEntry]:

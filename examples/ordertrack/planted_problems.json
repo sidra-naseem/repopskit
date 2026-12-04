@@ -62,11 +62,11 @@
         "package": "jinja2",
         "pinned": "3.1.5",
         "source": "tests/fixtures/osv/GHSA-cpwx-vrp4-4pq7.json",
-        "vulnerable_symbol": "jinja2.sandbox.SandboxedEnvironment"
+        "vulnerable_symbol": "jinja2.filters.do_attr (the |attr filter)"
       },
-      "expected_detection": "GHSA-cpwx-vrp4-4pq7 on jinja2 3.1.5, unreachable (sandbox never imported).",
+      "expected_detection": "GHSA-cpwx-vrp4-4pq7 on jinja2 3.1.5, unreachable (no |attr filter in templates or Python; jinja2.sandbox reported separately as unused).",
       "expected_module": "cve",
-      "how_to_verify": "Advisory in tests/fixtures/osv/GHSA-cpwx-vrp4-4pq7.json; grep app/ for jinja2.sandbox finds nothing.",
+      "how_to_verify": "Advisory in tests/fixtures/osv/GHSA-cpwx-vrp4-4pq7.json; grep app/ (templates and Python) for \"|attr\" and \"do_attr\" finds nothing; fix commit 90457bbf changes do_attr in jinja2/filters.py.",
       "id": "P3",
       "kind": "vulnerable_unreachable",
       "location": [

@@ -279,6 +279,7 @@ def _cve_scan(  # type: ignore[no-untyped-def]
     from repopskit.audit import AuditLog
     from repopskit.clock import SystemClock
     from repopskit.cve.flow import record_scan, scan_vulns
+    from repopskit.cve.framework import load_framework_implied
     from repopskit.cve.osv import FixtureOsvClient, HttpOsvClient
     from repopskit.cve.symbols import load_symbols
     from repopskit.deps.parser import parse_requirements
@@ -290,13 +291,15 @@ def _cve_scan(  # type: ignore[no-untyped-def]
     try:
         parsed = parse_requirements(requirements.read_text("utf-8"))
         syms = load_symbols(symbols)
+        implied = load_framework_implied(symbols.parent / "framework_implied.yml")
     except (OSError, ConfigError) as e:
         typer.echo(f"ERROR: {e}", err=True)
         raise typer.Exit(2) from e
     client = HttpOsvClient() if live else FixtureOsvClient(fixtures)  # type: ignore[arg-type]
     scan = scan_vulns(
-        parsed, client, syms, source or requirements.resolve().parent, cfg, requirements.name
-    )
+        parsed, client, syms, source or requirements.resolve().parent, cfg, requirements.name,
+        framework=implied,
+    )  # fmt: skip
     audit = AuditLog(Path(cfg.audit.path), SystemClock())
     record_scan(scan, cfg, audit)
     return cfg, audit, scan
