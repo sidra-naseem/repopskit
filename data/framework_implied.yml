@@ -1,0 +1,14 @@
+# package -> framework use that implies the package is exercised without importing it.
+# `frameworks`: top-level modules that must be imported in the same file.
+# `names`: framework objects whose use (call, annotation, attribute) is a trigger.
+# `calls`: `<variable>.<method>` calls that are triggers (matched by name, not by type).
+# Every entry needs a comment on how the mapping was derived.
+
+# python-multipart: derived from the FastAPI and Starlette documentation, which say that form
+# fields (`Form`), file uploads (`File`, `UploadFile`) and `request.form()` parse the request
+# body with python-multipart, installed separately. Read from docs, not from the package source.
+# TODO(verify): record the exact doc pages; until then every hit is reported as inferred.
+python-multipart:
+  frameworks: [fastapi, starlette]
+  names: [Form, UploadFile, File]
+  calls: [request.form]

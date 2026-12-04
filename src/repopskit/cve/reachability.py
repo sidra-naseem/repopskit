@@ -12,7 +12,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 Status = Literal["reachable", "unreachable", "unknown"]
-Kind = Literal["call", "use", "import", "star-import", "template-filter"]
+Kind = Literal["call", "use", "import", "star-import", "template-filter", "framework"]
 
 LIMITS = (
     "Limits: dynamic imports (importlib, __import__, eval) and transitive use by other "
@@ -31,7 +31,14 @@ _SKIP_DIRS = {
     "site-packages",
     ".tox",
 }
-_RANK: dict[str, int] = {"template-filter": 0, "call": 1, "use": 2, "import": 3, "star-import": 4}
+_RANK: dict[str, int] = {
+    "template-filter": 0,
+    "call": 1,
+    "use": 2,
+    "import": 3,
+    "star-import": 4,
+    "framework": 5,
+}
 DEFAULT_TEMPLATE_EXTENSIONS = (".html", ".jinja", ".j2")
 _TEMPLATE_DIR = "templates"
 
@@ -53,6 +60,7 @@ class ReachabilityResult(BaseModel):
     templates_scanned: int = 0  # template files read; 0 with template filters => unknown
     context_note: str = ""  # separate informational line (e.g. whether jinja2.sandbox is used)
     precondition: str = ""
+    indirect: bool = False  # reachable only through a framework (inferred, not proven)
 
     @property
     def treated_as_reachable(self) -> bool:
@@ -65,7 +73,10 @@ class ReachabilityResult(BaseModel):
     @property
     def label(self) -> str:
         if self.status == "reachable":
-            return f"reachable ({len(self.evidence)} use(s) found)"
+            if self.indirect:
+                return "reachable (via framework, indirect; inferred, not proven)"
+            direct = [e for e in self.evidence if e.kind != "framework"]
+            return f"reachable ({len(direct) or len(self.evidence)} use(s) found)"
         if self.status == "unknown":
             why = "files could not be parsed" if self.symbols else "no symbol data"
             if self.symbols and not self.unparsed and self.limits.endswith(TEMPLATE_LIMITS):

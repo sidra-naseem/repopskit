@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from repopskit.audit import AuditLog
 from repopskit.config import Settings
+from repopskit.cve.framework import FrameworkRule, apply_framework
 from repopskit.cve.matching import is_affected, lowest_fixed
 from repopskit.cve.models import Advisory
 from repopskit.cve.osv import OsvClient
@@ -108,6 +109,7 @@ def scan_vulns(
     source_root: Path,
     cfg: Settings,
     requirements_file: str = "requirements.txt",
+    framework: dict[str, FrameworkRule] | None = None,
 ) -> VulnScan:
     scan = VulnScan(unsupported=list(parsed.unsupported), requirements_file=requirements_file)
     try:
@@ -138,6 +140,7 @@ def scan_vulns(
                 context_symbols=entry.context_symbols if entry else None,
                 precondition=entry.precondition if entry else "",
             )
+            reach = apply_framework(reach, source_root, pin.name, framework or {})
             sev = extract_severity(adv)
             f = Finding(
                 package=pin.name, pinned=pin.version, pin_line=pin.line, advisory_id=adv.id,
