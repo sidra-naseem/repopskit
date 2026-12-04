@@ -1,0 +1,26 @@
+# advisory id -> affected symbols. Only the planted P2 and P3 advisories (ADR-006: conservative).
+# `source` must be a reference URL of the recorded advisory in tests/fixtures/osv/.
+# confidence: stated = advisory names the symbol; inferred = a human read it from the advisory text.
+
+GHSA-v9pg-7xvm-68hf:
+  package: python-multipart
+  symbols:
+    - python_multipart.parse_form
+  source: https://github.com/Kludex/python-multipart/security/advisories/GHSA-v9pg-7xvm-68hf
+  confidence: stated
+  note: >-
+    The advisory details name `parse_form()`. The module path python_multipart is the
+    package's import name, not stated in the advisory.
+
+GHSA-cpwx-vrp4-4pq7:
+  package: jinja2
+  symbols:
+    - jinja2.sandbox
+    - jinja2.sandbox.SandboxedEnvironment
+    - jinja2.sandbox.ImmutableSandboxedEnvironment
+  source: https://github.com/pallets/jinja/security/advisories/GHSA-cpwx-vrp4-4pq7
+  confidence: inferred
+  note: >-
+    symbol inferred from the advisory text, not named by it. The advisory says "Jinja sandboxed
+    environment" and the |attr filter. Any import or use of jinja2.sandbox counts as reachable.
+    TODO(verify): check against the fix commit 90457bbf33b8662926ae65cdde4c4c32e756e403.

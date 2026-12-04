@@ -258,3 +258,138 @@ def deps_plan(
             if u.name in pr.packages:
                 why = "; ".join(u.auto_merge.reasons) or "all checks pass"
                 typer.echo(f"  {u.name} {u.current} -> {u.target} risk {u.risk.score} | {why}")
+
+
+cve_app = typer.Typer(help="CVE commands (dry-run by default).")
+app.add_typer(cve_app, name="cve")
+OsvFixOpt = Annotated[
+    Path | None, typer.Option("--fixtures", help="Read OSV advisories from DIR/*.json.")
+]
+OsvLiveOpt = Annotated[bool, typer.Option("--live", help="Call api.osv.dev (read-only).")]
+SymbolsOpt = Annotated[Path, typer.Option(help="Curated advisory -> symbols file.")]
+SrcOpt = Annotated[
+    Path | None, typer.Option(help="Source tree to scan (default: requirements dir).")
+]
+
+
+def _cve_scan(  # type: ignore[no-untyped-def]
+    config: Path, requirements: Path, fixtures: Path | None, live: bool, symbols: Path,
+    source: Path | None,
+):  # fmt: skip
+    from repopskit.audit import AuditLog
+    from repopskit.clock import SystemClock
+    from repopskit.cve.flow import record_scan, scan_vulns
+    from repopskit.cve.osv import FixtureOsvClient, HttpOsvClient
+    from repopskit.cve.symbols import load_symbols
+    from repopskit.deps.parser import parse_requirements
+
+    cfg = _settings(config)
+    if (fixtures is None) == (not live):
+        typer.echo("ERROR: give exactly one of --fixtures DIR or --live", err=True)
+        raise typer.Exit(2)
+    try:
+        parsed = parse_requirements(requirements.read_text("utf-8"))
+        syms = load_symbols(symbols)
+    except (OSError, ConfigError) as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    client = HttpOsvClient() if live else FixtureOsvClient(fixtures)  # type: ignore[arg-type]
+    scan = scan_vulns(
+        parsed, client, syms, source or requirements.resolve().parent, cfg, requirements.name
+    )
+    audit = AuditLog(Path(cfg.audit.path), SystemClock())
+    record_scan(scan, cfg, audit)
+    return cfg, audit, scan
+
+
+def _echo_cve(scan) -> None:  # type: ignore[no-untyped-def]
+    for f in scan.findings:
+        cvss = f" {f.cvss}" if f.cvss else ""
+        typer.echo(
+            f"{f.package} {f.pinned} {f.advisory_id} severity={f.severity}{cvss} "
+            f"fix={f.fixed_version or 'none listed'}"
+        )
+        typer.echo(f"  reachability: {f.reachability.label}")
+        for e in f.reachability.evidence[:3]:
+            typer.echo(f"    {e.file}:{e.line} {e.kind} {e.name}")
+        if f.reachability.needs_human:
+            typer.echo("  needs human review")
+        typer.echo(f"  {f.impact}")
+    if not scan.findings:
+        typer.echo("no known vulnerabilities for the pinned versions")
+    for e in scan.errors:
+        typer.echo(f"error: {e}")
+    for u in scan.unsupported:
+        typer.echo(f"unsupported: line {u.line}: {u.text} ({u.reason})")
+    typer.echo("Limits: " + (scan.findings[0].reachability.limits[8:] if scan.findings else "-"))
+
+
+@cve_app.command("scan")
+def cve_scan(
+    requirements: ReqOpt,
+    config: ConfigOpt = Path("repopskit.yml"),
+    fixtures: OsvFixOpt = None,
+    live: OsvLiveOpt = False,
+    symbols: SymbolsOpt = Path("data/vuln_symbols.yml"),
+    source: SrcOpt = None,
+) -> None:
+    """Find known vulnerabilities in == pins and check reachability. Reads only."""
+    _, _, scan = _cve_scan(config, requirements, fixtures, live, symbols, source)
+    _echo_cve(scan)
+
+
+@cve_app.command("plan")
+def cve_plan(
+    requirements: ReqOpt,
+    config: ConfigOpt = Path("repopskit.yml"),
+    fixtures: OsvFixOpt = None,
+    live: OsvLiveOpt = False,
+    symbols: SymbolsOpt = Path("data/vuln_symbols.yml"),
+    source: SrcOpt = None,
+) -> None:
+    """Dry-run fix PRs: lowest fixed version >= pinned. Audits each action."""
+    from repopskit.cve.flow import plan_fixes
+
+    cfg, audit, scan = _cve_scan(config, requirements, fixtures, live, symbols, source)
+    try:
+        plan = plan_fixes(scan, cfg, audit)
+    except ConfigError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    _echo_cve(scan)
+    for pr in plan.prs:
+        typer.echo(f"\n{pr.title} (draft, dry-run: nothing sent)\n{pr.body}")
+    for s in plan.skipped:
+        typer.echo(f"skipped {s.advisory_id} ({s.package}): {s.reason}")
+
+
+@cve_app.command("report")
+def cve_report(
+    records: Annotated[
+        Path, typer.Option(help="JSON list of {id, package, severity, detected_at, fixed_at}.")
+    ],
+    config: ConfigOpt = Path("repopskit.yml"),
+) -> None:
+    """MTTR and SLA breaches from a records file, using cve.sla_days."""
+    from repopskit.clock import SystemClock
+    from repopskit.cve.report import build_report, load_records
+
+    cfg = _settings(config)
+    try:
+        rep = build_report(load_records(records), cfg.cve.sla_days, SystemClock().now())
+    except ConfigError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    for sev, st in sorted(rep.by_severity.items()):
+        mttr = "n/a" if st.mttr_days is None else f"{st.mttr_days:.1f}d"
+        typer.echo(f"{sev}: open={st.open} closed={st.closed} mttr={mttr}")
+    overall = "n/a" if rep.overall_mttr_days is None else f"{rep.overall_mttr_days:.1f}d"
+    typer.echo(f"overall MTTR: {overall}")
+    for b in rep.breaches:
+        state = "open" if b.open else "closed late"
+        typer.echo(
+            f"SLA breach: {b.id} {b.package} {b.severity} {state} "
+            f"+{b.days_over:.1f}d over {b.sla_days}d"
+        )
+    for n in rep.notes:
+        typer.echo(f"note: {n}")
