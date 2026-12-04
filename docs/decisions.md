@@ -51,3 +51,9 @@ Decision: `release plan|prepare` take commits from exactly one source: `--commit
 
 ## ADR-016 LLM wrapper deferred; only Protocol and FakeLLM exist — Accepted
 Decision: `repopskit.llm` has `LLMClient` (Protocol), `FakeLLM` and one prompt file. The cache, monthly budget and `llm_calls` recording required by `.claude/rules/llm-usage.md` are not built yet, and the CLI never passes an LLM, so the release summary is reachable only from tests. Consequence: build the wrapper before any CLI path enables a real model (open question in progress.md).
+
+## ADR-017 Dependency Agent scope and inputs — Accepted
+Decision: `deps scan|plan` read one `requirements.txt` and take PyPI data from exactly one of `--fixtures DIR` (full `GET /pypi/<pkg>/json` saved as `<name>.json`) or `--live` (read-only GETs, bounded retry). Only exact `==` pins are handled; every other line (ranges, URLs, `-r`, options, invalid versions) is reported, never an error. A version counts as yanked only if all its files are; the stale-package signal uses the newest non-yanked upload. Changelog text, CI state and "fixes advisory" come only from an optional `--signals FILE` (`{pkg: {changelog, ci, fixes_advisory}}`); PyPI has no changelog and none is invented. Unknown CI is not penalised but blocks auto-merge when `require_green_ci` is on. "Pre-1.0 +10" applies to a minor bump of a 0.x package. `plan` supports only dry-run (apply refused and audited, create-PR API unverified). Packages with no full fixture are listed as "no PyPI data" (the trimmed `ordertrack_*` fixtures lack release lists). Consequence: Phase 6 supplies `fixes_advisory`.
+
+## ADR-018 `exclude` added to auto-merge policy — Accepted
+Decision: `dependencies.auto_merge.exclude: list[str]` (default empty). Why: architecture.md requires "not in an exclude list" but the Phase 1 config had no such key. No new dependency (`packaging` was already listed).

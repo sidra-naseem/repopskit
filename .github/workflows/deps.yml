@@ -1,0 +1,35 @@
+name: deps
+# Reusable workflow: call with `uses: <owner>/repopskit/.github/workflows/deps.yml@<ref>`.
+on:
+  workflow_call:
+    inputs:
+      repopskit-ref:
+        description: Git ref of RepOpsKit to install
+        type: string
+        default: main
+      config:
+        description: Path to repopskit.yml in the calling repository
+        type: string
+        default: repopskit.yml
+      requirements:
+        description: Path to requirements.txt in the calling repository
+        type: string
+        default: requirements.txt
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "git+https://github.com/${{ github.repository_owner }}/repopskit@${REF}"
+        env:
+          REF: ${{ inputs.repopskit-ref }}
+      - name: Dependency plan (dry-run; reads PyPI only, writes nothing to GitHub)
+        env:
+          CONFIG: ${{ inputs.config }}
+          REQS: ${{ inputs.requirements }}
+        run: repopskit deps plan --config "$CONFIG" --requirements "$REQS" --live

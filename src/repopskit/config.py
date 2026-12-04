@@ -35,6 +35,7 @@ class AutoMergeSettings(_Strict):
     max_risk_score: int = 20
     allowed_bumps: list[Bump] = ["patch"]
     require_green_ci: bool = True
+    exclude: list[str] = []
 
 
 class DependencySettings(_Strict):

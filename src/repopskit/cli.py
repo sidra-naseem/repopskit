@@ -17,6 +17,8 @@ metrics_app = typer.Typer(help="Metrics commands.")
 app.add_typer(metrics_app, name="metrics")
 release_app = typer.Typer(help="Release commands (dry-run by default).")
 app.add_typer(release_app, name="release")
+deps_app = typer.Typer(help="Dependency commands (dry-run by default).")
+app.add_typer(deps_app, name="deps")
 
 
 @app.command()
@@ -166,3 +168,93 @@ def release_prepare(
         typer.echo("Nothing to release.")
         return
     typer.echo(f"[{cfg.mode}] draft PR into {pr.base}: {pr.title}\n\n{pr.body}")
+
+
+ReqOpt = Annotated[Path, typer.Option(help="requirements.txt to read.")]
+PyPIFixOpt = Annotated[
+    Path | None, typer.Option("--fixtures", help="Read PyPI responses from DIR/<name>.json.")
+]
+PyPILiveOpt = Annotated[bool, typer.Option("--live", help="Call the PyPI API (read-only GETs).")]
+
+
+def _deps_scan(config: Path, requirements: Path, fixtures: Path | None, live: bool):  # type: ignore[no-untyped-def]
+    from repopskit.audit import AuditLog
+    from repopskit.clock import SystemClock
+    from repopskit.deps.flow import record_scan, scan_updates
+    from repopskit.deps.parser import parse_requirements
+    from repopskit.deps.pypi import FixturePyPIClient, HttpPyPIClient
+    from repopskit.errors import PyPIError
+
+    cfg = _settings(config)
+    if (fixtures is None) == (not live):
+        typer.echo("ERROR: give exactly one of --fixtures DIR or --live", err=True)
+        raise typer.Exit(2)
+    try:
+        parsed = parse_requirements(requirements.read_text("utf-8"))
+    except OSError as e:
+        typer.echo(f"ERROR: cannot read {requirements}: {e}", err=True)
+        raise typer.Exit(2) from e
+    client = HttpPyPIClient() if live else FixturePyPIClient(fixtures)  # type: ignore[arg-type]
+    try:
+        scan = scan_updates(parsed, client)
+    except PyPIError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    audit = AuditLog(Path(cfg.audit.path), SystemClock())
+    record_scan(scan, cfg, audit)
+    return cfg, audit, scan
+
+
+def _echo_scan(scan) -> None:  # type: ignore[no-untyped-def]
+    for c in scan.candidates:
+        typer.echo(f"{c.name} {c.current} -> {c.target} ({c.bump})")
+    if scan.up_to_date:
+        typer.echo(f"up to date: {', '.join(scan.up_to_date)}")
+    if scan.no_data:
+        typer.echo(f"no PyPI data: {', '.join(scan.no_data)}")
+    for e in scan.errors:
+        typer.echo(f"error: {e}")
+    for u in scan.unsupported:
+        typer.echo(f"unsupported: line {u.line}: {u.text} ({u.reason})")
+
+
+@deps_app.command("scan")
+def deps_scan(
+    requirements: ReqOpt,
+    config: ConfigOpt = Path("repopskit.yml"),
+    fixtures: PyPIFixOpt = None,
+    live: PyPILiveOpt = False,
+) -> None:
+    """List available updates for == pins. Reads only."""
+    _, _, scan = _deps_scan(config, requirements, fixtures, live)
+    _echo_scan(scan)
+
+
+@deps_app.command("plan")
+def deps_plan(
+    requirements: ReqOpt,
+    config: ConfigOpt = Path("repopskit.yml"),
+    fixtures: PyPIFixOpt = None,
+    live: PyPILiveOpt = False,
+    signals: Annotated[
+        Path | None, typer.Option(help="JSON {pkg: {changelog, ci, fixes_advisory}}.")
+    ] = None,
+) -> None:
+    """Score and group updates; dry-run prints draft PRs and audits each action."""
+    from repopskit.clock import SystemClock
+    from repopskit.deps.flow import load_signals, plan_updates
+
+    cfg, audit, scan = _deps_scan(config, requirements, fixtures, live)
+    try:
+        sig = load_signals(signals) if signals else {}
+        plan = plan_updates(scan, sig, cfg, SystemClock(), audit)
+    except ConfigError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    _echo_scan(scan)
+    for pr in plan.prs:
+        typer.echo(f"\n[{pr.group}] {pr.title} (draft, dry-run: nothing sent)")
+        for u in plan.updates:
+            if u.name in pr.packages:
+                why = "; ".join(u.auto_merge.reasons) or "all checks pass"
+                typer.echo(f"  {u.name} {u.current} -> {u.target} risk {u.risk.score} | {why}")
