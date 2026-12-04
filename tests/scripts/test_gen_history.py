@@ -155,7 +155,7 @@ def test_fixtures_link_runs_to_real_commits(generated: tuple[Path, gh.Plan]) -> 
     truth = json.loads((out / "fixtures" / "ground_truth.json").read_text())
     assert [p["id"] for p in truth["problems"]] == [f"P{i}" for i in range(1, 10)]
     assert all(p["details"]["seed"] == 7 for p in truth["problems"][5:])
-    assert "TODO(verify)" in (out / "fixtures" / "README.md").read_text()
+    assert "verified against real recordings" in (out / "fixtures" / "README.md").read_text()
 
 
 def test_generate_refuses_non_empty_out_and_naive_end(tmp_path: Path, source: Path) -> None:
