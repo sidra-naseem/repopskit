@@ -1,12 +1,12 @@
 # Progress (update at the end of every session)
 
-Current phase: **3 Metrics**, part A done (GitHub client). Next: 3 part B (metrics engine)
+Current phase: **3 Metrics**, parts A and B done except the Streamlit page. Next: 3 part C (Streamlit metrics page, optional extra), then Phase 4
 
 | Phase | Status |
 |---|---|
 | 1 Foundation | done |
 | 2 OrderTrack | done |
-| 3 Metrics | part A done |
+| 3 Metrics | A, B done; Streamlit page pending |
 | 4 Release | todo |
 | 5 Dependency | todo |
 | 6 CVE | todo |
@@ -15,6 +15,9 @@ Current phase: **3 Metrics**, part A done (GitHub client). Next: 3 part B (metri
 | 9 Polish | todo |
 
 ## Last session
+Phase 3 part B: `store/` (SQLAlchemy tables, idempotent `ingest_github`/`ingest_releases`), `metrics/` (dora, pr_metrics, ci_metrics, report; pure functions, hand-computed tests), CLI `repopskit metrics ingest|report` (`--fixtures DIR` or `--live`; `--releases FILE`). Added `head_branch` to workflow_runs (needed for time to restore) and metrics config keys (db_path, default_branch, failure_release_pattern, failure_window_days). Releases come only from a JSON file (no GitHub releases endpoint recorded). Ruff, mypy green; same 3 pre-existing plant test failures.
+
+Earlier: part A (GitHub client).
 Phase 3 part A done. Real GitHub recordings committed (`tests/fixtures/github/`, secret grep clean). TODO(verify) resolved in external-apis.md and gen_history.py (PR detail-only fields documented). Added `src/repopskit/github/` (GitHubClient Protocol, FixtureClient, LiveClient with Link pagination, rate-limit wait/raise, bounded GET retry, writes blocked in dry-run), pydantic models, errors, respx tests in `tests/github/`. Ruff and mypy clean; 3 pre-existing failures in `tests/scripts/test_plant_problems.py` (see open questions).
 
 Previous session (Phase 2 cleanup): see git log.
