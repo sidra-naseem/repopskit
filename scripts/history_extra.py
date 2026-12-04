@@ -61,6 +61,7 @@ def build_test_results(
     seed: int, commits: list[dict[str, Any]], run_id_of: dict[int, int], stable_ids: list[str]
 ) -> list[dict[str, Any]]:
     rng = random.Random(f"test_results:{seed}")
+    assert len(commits) < 1000, "ci run ids are 1000 + commit number"
     all_ids = sorted(FLAKY) + STABLE_FAILING + [SINGLE_COMMIT_FAILING] + stable_ids
     rows: list[dict[str, Any]] = []
     for c in commits:

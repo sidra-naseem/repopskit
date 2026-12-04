@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from repopskit.errors import LLMError
+from repopskit.llm.client import LLMResponse
 
 
 @dataclass(frozen=True)
@@ -23,3 +24,8 @@ class FakeLLM:
         if self._error:
             raise LLMError("fake llm failure")
         return self._responses.pop(0) if self._responses else ""
+
+    def complete_ex(self, system: str, user: str, *, max_tokens: int) -> LLMResponse:
+        """Like complete, with fake usage: one token per 4 characters."""
+        text = self.complete(system, user, max_tokens=max_tokens)
+        return LLMResponse(text, len(system + user) // 4, len(text) // 4)

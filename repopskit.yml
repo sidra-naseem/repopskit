@@ -7,6 +7,8 @@ llm:
   model: claude-sonnet-5-5   # verify against current Anthropic docs before changing
   max_tokens: 800
   monthly_budget_usd: 5.0
+  # input_usd_per_mtok: ...   # TODO(verify): USD per million tokens from the provider price page;
+  # output_usd_per_mtok: ...  # unset = real calls are refused (tests never call a real model)
 release:
   pre_1_0_breaking_bumps_minor: true
   risky_if_files_changed_over: 40
@@ -33,9 +35,14 @@ metrics:
     method: rolling_mad
     window_runs: 20
     threshold: 3.5
+    min_history: 8
+    sustained_runs: 3
 flaky:
   min_runs: 5
   quarantine_threshold: 0.6
+  attempt_minutes: 2.0   # assumed cost of one CI attempt
+  seed: 42
+  train_fraction: 0.6
 friction:
   stale_pr_hours: 48
   retry_rate_threshold: 0.2

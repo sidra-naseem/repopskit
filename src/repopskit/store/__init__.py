@@ -1,3 +1,17 @@
-from repopskit.store.db import ReleaseIn, ingest_github, ingest_releases, open_session
+from repopskit.store.db import (
+    ReleaseIn,
+    TestResultIn,
+    ingest_github,
+    ingest_releases,
+    ingest_test_results,
+    open_session,
+)
 
-__all__ = ["ReleaseIn", "ingest_github", "ingest_releases", "open_session"]
+__all__ = [
+    "ReleaseIn",
+    "TestResultIn",
+    "ingest_github",
+    "ingest_releases",
+    "ingest_test_results",
+    "open_session",
+]

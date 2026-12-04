@@ -1,6 +1,6 @@
 # Progress (update at the end of every session)
 
-Current phase: **6 CVE** done. Next: Phase 7 (ML). Streamlit metrics page stays in Phase 9
+Current phase: **7 ML part A** done (LLM wrapper, flaky, anomaly). Next: Phase 7 part B (log triage + `ml eval` report `out/eval.md`). Streamlit metrics page stays in Phase 9
 
 | Phase | Status |
 |---|---|
@@ -10,11 +10,14 @@ Current phase: **6 CVE** done. Next: Phase 7 (ML). Streamlit metrics page stays 
 | 4 Release | done |
 | 5 Dependency | done |
 | 6 CVE | done |
-| 7 ML | todo |
+| 7 ML | part A done; part B (triage, eval report) todo |
 | 8 Friction/Traffic | todo |
 | 9 Polish | todo (includes Streamlit metrics page from Phase 3) |
 
 ## Last session
+Phase 7 part A, two commits. (1) `scripts/history_extra.py`: additive synthetic `test_results.json`, `build_runs.json`/`build_jobs.json` (40 runs) and P10 (3x `test`-job slowdown over 8 runs, one spike); existing runs/jobs/PRs/reviews/P6-P9/SHAs hash-pinned unchanged. ADR-022 (flaky probabilities 0.15/0.20/0.10/0.25 are synthetic assumptions, never tuned). (2) `llm/wrapper.py` (cache, monthly budget, `llm_calls`, JSON retry then fallback), `llm/anthropic_client.py` (built, stub-tested only), `ml/` (features, flaky, anomaly, evaluate, load, report), store tables `test_results`/`llm_calls`/`llm_cache`, CLI `repopskit ml flaky|anomaly`. ADR-023. Measured on the seed-42 synthetic history (held-out 14 of 35 commits): rule P/R/F1 1.000/1.000/1.000, classifier 1.000/0.750/0.857 (tp=3 fp=0 fn=1; 4 train positives; a first run scored 1.0/1.0 only because a feature leaked the rule label, removed after review); planted slowdown 8/8 flagged and sustained; spike flagged but not sustained; 4 other point flags (1 in `build/test`, 3 in `build/package`, where whole-second rounding makes MAD 0), 0 sustained false positives.
+
+Earlier: Phase 6.
 Phase 6: `cve/` (OSV client Protocol + fixture/httpx clients, range matching incl. boundaries and withdrawn, severity from advisory data only, ast reachability with file:line evidence, `data/vuln_symbols.yml` for P2/P3, dry-run fix plan with audit, MTTR/SLA report), CLI `repopskit cve scan|plan|report`. ADR-019/020. Tests offline (respx + `tests/fixtures/osv`), fixtures untouched. Acceptance on a planted copy of OrderTrack (in ignored `out/`): P2 reachable at `app/forms.py:15` (`parse_form` call), P3 unreachable (inferred symbol).
 
 Earlier: Phase 5.
@@ -33,7 +36,7 @@ Previous session (Phase 2 cleanup): see git log.
 Phase 2 cleanup after part B review. `planted_problems.json` is now committed with P1-P9 in the skill's schema (id, kind, location, expected_module, expected_detection, how_to_verify, details); plant/revert rewrite it identically and never delete it; P6-P9 point to the generator output and carry seed 42. Plant/revert test moved to `tests/scripts/` and compares sha256 hashes. P1 re-chosen with `scripts/record_p1_fixtures.py` (one approved batch: 2 PyPI GETs, 1 OSV querybatch, 2 vuln GETs; full responses saved): requests 2.33.1 and pydantic 2.13.5 have no OSV advisory; jinja2 3.1.5 is P3 only. Docs updated: requirements §5, ADR-009 addendum, plant-problem skill, development-plan §3 first step. Ruff, mypy, pytest green.
 
 ## Next step
-Phase 7: ML layer per `docs/development-plan.md` §7.
+Phase 7 part B: log triage (rules then LLM fallback via `AuditedLLM`, JSON validated), `ml triage`, `ml eval` writing `out/eval.md`; verify LLM prices before any `--live` call.
 
 ## Open questions
 - The planted pins requests 2.33.1 / pydantic 2.13.5 were not test-installed with the other planted pins (no further network used); resolution against fastapi 0.165.0 is unverified.
@@ -41,8 +44,9 @@ Phase 7: ML layer per `docs/development-plan.md` §7.
 - Changed-file paths for a PR need the PR files endpoint, which is not recorded (TODO(verify) before metrics use it).
 - SQLAlchemy 2.0.50 / pytest 8.4.2 pins not re-verified on PyPI (ADR-010).
 - ADR-009 got the demo-repo exclusion note; ADR-007 is the demo-repo ADR, move it there if preferred.
-- Phase 4: LLM wrapper (cache, budget, `llm_calls`) not built (ADR-016); release apply mode needs the create-PR API verified (ADR-015).
+- Phase 4: the release flow still uses the plain `LLMClient`, not `AuditedLLM` (wrapper exists since Phase 7A); release apply mode needs the create-PR API verified (ADR-015).
 - Phase 5: only requests/pydantic have full PyPI fixtures; other packages report 'no PyPI data'. Live `deps` path and `deps.yml` never exercised. Apply mode (create PR) not built.
 - Phase 6 reviewer, not fixed: legacy `multipart` import name (pre-rename python-multipart) is not in vuln_symbols (unverified); framework-mediated use is now handled by ADR-021 (name-based, file-local); querybatch pagination not followed; two advisories on one package give two PRs.
 - Phase 6: apply mode (create fix PR) not built; live OSV client and querybatch pagination (`next_page_token`) unverified; `cve report` reads a records JSON file (no detection-time store yet); two advisories on one package give two PRs. P2 is reachable but low severity, so the default `min_severity: medium` skips it in `plan`.
 - Phase 6: framework-implied reachability added (`data/framework_implied.yml`, ADR-021); python-multipart only. Doc pages backing the mapping not recorded (TODO(verify)).
+- Phase 7A: `input_usd_per_mtok`/`output_usd_per_mtok` are unset (TODO(verify)); real LLM calls are refused until set. `attempt_minutes: 2.0` is an assumption. Flaky eval is on synthetic data with an easy separation; `P4.rate` values in planted_problems.json differ from the generator's probabilities (ADR-022). Adding P10 to planted_problems.json changes generated commit SHAs for the real source (regression test pins a one-file source).

@@ -396,3 +396,78 @@ def cve_report(
         )
     for n in rep.notes:
         typer.echo(f"note: {n}")
+
+
+ml_app = typer.Typer(help="ML commands (deterministic; no network).")
+app.add_typer(ml_app, name="ml")
+FixturesDirOpt = Annotated[Path, typer.Option("--fixtures", help="Generated history directory.")]
+
+
+@ml_app.command("flaky")
+def ml_flaky(
+    fixtures: FixturesDirOpt,
+    config: ConfigOpt = Path("repopskit.yml"),
+    truth: Annotated[
+        Path | None, typer.Option(help="planted_problems.json: also print the P4 evaluation.")
+    ] = None,
+) -> None:
+    """Rank flaky tests by wasted CI minutes (rule + seeded classifier) from test_results.json.
+
+    Ingests the file into metrics.db_path and analyses every test_results row in that DB, so use a
+    scratch db_path if it already holds other data.
+    """
+    from repopskit.errors import MLError
+    from repopskit.ml.evaluate import evaluate_flaky
+    from repopskit.ml.flaky import analyze
+    from repopskit.ml.load import flaky_truth, load_records, load_test_results_file
+    from repopskit.ml.report import format_flaky, format_flaky_eval
+    from repopskit.store import ingest_test_results, open_session
+
+    cfg = _settings(config)
+    try:
+        rows = load_test_results_file(fixtures / "test_results.json")
+        with open_session(cfg.metrics.db_path) as s:
+            ingest_test_results(s, rows)
+            records = load_records(s)
+        lines = format_flaky(analyze(records, cfg.flaky), cfg.flaky, synthetic=True)
+        if truth is not None:
+            ev = evaluate_flaky(records, flaky_truth(truth), cfg.flaky)
+            lines += format_flaky_eval(ev, synthetic=True)
+    except MLError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    for line in lines:
+        typer.echo(line)
+
+
+@ml_app.command("anomaly")
+def ml_anomaly(
+    fixtures: FixturesDirOpt,
+    config: ConfigOpt = Path("repopskit.yml"),
+    evaluate: Annotated[
+        bool, typer.Option("--eval", help="Also score against P10 in DIR/ground_truth.json.")
+    ] = False,
+) -> None:
+    """Flag job durations far above their rolling median (robust z-score) in the `build` runs."""
+    from repopskit.errors import MLError
+    from repopskit.ml.anomaly import detect
+    from repopskit.ml.evaluate import evaluate_anomaly
+    from repopskit.ml.load import load_job_samples, p10_truth
+    from repopskit.ml.report import format_anomaly, format_anomaly_eval
+
+    cfg = _settings(config)
+    try:
+        samples = load_job_samples(fixtures / "build_runs.json", fixtures / "build_jobs.json")
+        scored = detect(samples, cfg.metrics.anomaly)
+        lines = format_anomaly(scored, synthetic=True)
+        if evaluate:
+            t = p10_truth(fixtures / "ground_truth.json")
+            ev = evaluate_anomaly(
+                scored, t["workflow"], t["job"], set(t["slow_run_ids"]), int(t["spike_run_id"])
+            )
+            lines += format_anomaly_eval(ev, synthetic=True)
+    except MLError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    for line in lines:
+        typer.echo(line)
