@@ -74,13 +74,12 @@ def metrics_ingest(
 @metrics_app.command("report")
 def metrics_report(config: ConfigOpt = Path("repopskit.yml")) -> None:
     """Print the DORA, PR and CI metrics report as JSON."""
-    from datetime import UTC, datetime
-
+    from repopskit.clock import SystemClock
     from repopskit.metrics.report import build_report
     from repopskit.store import open_session
 
     cfg = _settings(config)
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = SystemClock().now().replace(tzinfo=None)
     with open_session(cfg.metrics.db_path) as s:
         report = build_report(s, cfg.metrics, now, cfg.friction.stale_pr_hours)
     typer.echo(json.dumps(report, indent=2))

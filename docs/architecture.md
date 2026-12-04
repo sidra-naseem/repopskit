@@ -12,6 +12,7 @@ audit.py           AuditLog (JSONL) + Action record
 github/            client.py (Protocol), live.py (httpx), fixture.py, pagination
 store/             db.py (engine/session), tables.py (SQLAlchemy), ingest.py
 metrics/           dora.py, pr_metrics.py, ci_metrics.py, report.py
+                   config keys (metrics:): window_days, db_path, default_branch, failure_release_pattern, failure_window_days (ADR-014)
 release/           commits.py (parser), bump.py, notes.py, risk.py, flow.py
 deps/              requirements_parser.py, pypi.py, grouping.py, risk.py, flow.py
 cve/               osv.py, reachability.py, fix.py, mttr.py

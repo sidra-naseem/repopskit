@@ -25,7 +25,7 @@ Natural GitHub ids are used as primary keys where stable. All writes are upserts
 | Table | Columns (PK first) | Notes |
 |---|---|---|
 | repos | id, full_name UNIQUE | |
-| workflow_runs | id (GitHub run id), repo_id FK, workflow_name, head_sha, run_attempt, event, status, conclusion, created_at, run_started_at, updated_at | queue time = run_started_at − created_at |
+| workflow_runs | id (GitHub run id), repo_id FK, workflow_name, head_sha, head_branch, run_attempt, event, status, conclusion, created_at, run_started_at, updated_at | queue time = run_started_at − created_at |
 | jobs | id, run_id FK, name, status, conclusion, started_at, completed_at | duration = completed_at − started_at |
 | test_results | id, run_id FK, test_id (nodeid), outcome (passed/failed/skipped), duration_s | from JUnit XML or fixtures |
 | pull_requests | id, repo_id FK, number, title, author, is_bot, state, created_at, first_review_at NULL, merged_at NULL, closed_at NULL, additions, deletions, changed_files, head_sha | |
