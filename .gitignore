@@ -23,5 +23,5 @@ out/
 .vscode/*
 !.vscode/extensions.json
 .claude/settings.local.json
-
+handoff_*.md
 summary.md
