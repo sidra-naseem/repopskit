@@ -25,3 +25,4 @@ out/
 .claude/settings.local.json
 handoff_*.md
 summary.md
+gitcommands.md
