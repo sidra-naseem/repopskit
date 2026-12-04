@@ -1,13 +1,13 @@
 # Progress (update at the end of every session)
 
-Current phase: **3 Metrics** done (Streamlit page deferred to Phase 9). Next: Phase 4 (Release Agent)
+Current phase: **4 Release** done. Next: Phase 5 (Dependency Agent). Streamlit metrics page stays in Phase 9
 
 | Phase | Status |
 |---|---|
 | 1 Foundation | done |
 | 2 OrderTrack | done |
 | 3 Metrics | done (Streamlit page deferred to Phase 9) |
-| 4 Release | todo |
+| 4 Release | done |
 | 5 Dependency | todo |
 | 6 CVE | todo |
 | 7 ML | todo |
@@ -15,6 +15,9 @@ Current phase: **3 Metrics** done (Streamlit page deferred to Phase 9). Next: Ph
 | 9 Polish | todo (includes Streamlit metrics page from Phase 3) |
 
 ## Last session
+Phase 4: `release/` (commits parser, bump incl. pre-1.0, deterministic notes + optional LLM summary via `FakeLLM`, risk flags, dry-run release-PR flow, local git reader), minimal `llm/` (Protocol, FakeLLM, prompt), CLI `repopskit release plan|prepare` (every action audited), reusable `.github/workflows/release.yml` (`workflow_call`, plan only). ADR-015/016. Reviewer defects fixed (prompt-tag escaping, typed errors, audited refusals, workflow env injection). Ruff, mypy, pytest green.
+
+Earlier: Phase 3 part B.
 Phase 3 part B: `store/` (SQLAlchemy tables, idempotent `ingest_github`/`ingest_releases`), `metrics/` (dora, pr_metrics, ci_metrics, report; pure functions, hand-computed tests), CLI `repopskit metrics ingest|report` (`--fixtures DIR` or `--live`; `--releases FILE`). Added `head_branch` to workflow_runs (needed for time to restore) and metrics config keys (db_path, default_branch, failure_release_pattern, failure_window_days). Releases come only from a JSON file (no GitHub releases endpoint recorded). Ruff, mypy, pytest green. The 3 plant test failures on Windows are fixed by `.gitattributes` (`* text=auto eol=lf`). Reviewer notes: no 10k-run ingest timing measured yet; ingest makes per-run/per-PR calls (live-mode risk); metric boundary tests could be broader.
 
 Earlier: part A (GitHub client).
@@ -24,7 +27,7 @@ Previous session (Phase 2 cleanup): see git log.
 Phase 2 cleanup after part B review. `planted_problems.json` is now committed with P1-P9 in the skill's schema (id, kind, location, expected_module, expected_detection, how_to_verify, details); plant/revert rewrite it identically and never delete it; P6-P9 point to the generator output and carry seed 42. Plant/revert test moved to `tests/scripts/` and compares sha256 hashes. P1 re-chosen with `scripts/record_p1_fixtures.py` (one approved batch: 2 PyPI GETs, 1 OSV querybatch, 2 vuln GETs; full responses saved): requests 2.33.1 and pydantic 2.13.5 have no OSV advisory; jinja2 3.1.5 is P3 only. Docs updated: requirements §5, ADR-009 addendum, plant-problem skill, development-plan §3 first step. Ruff, mypy, pytest green.
 
 ## Next step
-Run §3 prompt from `docs/development-plan.md` (Metrics Engine), starting with `--record` of real GitHub PR, review and run responses.
+Phase 5: Dependency Agent per `docs/development-plan.md` §5.
 
 ## Open questions
 - The planted pins requests 2.33.1 / pydantic 2.13.5 were not test-installed with the other planted pins (no further network used); resolution against fastapi 0.165.0 is unverified.
@@ -32,3 +35,4 @@ Run §3 prompt from `docs/development-plan.md` (Metrics Engine), starting with `
 - Changed-file paths for a PR need the PR files endpoint, which is not recorded (TODO(verify) before metrics use it).
 - SQLAlchemy 2.0.50 / pytest 8.4.2 pins not re-verified on PyPI (ADR-010).
 - ADR-009 got the demo-repo exclusion note; ADR-007 is the demo-repo ADR, move it there if preferred.
+- Phase 4: LLM wrapper (cache, budget, `llm_calls`) not built (ADR-016); release apply mode needs the create-PR API verified (ADR-015).

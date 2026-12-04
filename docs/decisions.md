@@ -45,3 +45,9 @@ Decision: `workflow_runs` gets a `head_branch` column (GitHub run field `head_br
 
 ## ADR-014 Metrics config keys — Accepted
 Decision: `metrics:` gains `db_path` (default `out/repopskit.db`), `default_branch` (`main`), `failure_release_pattern` (`hotfix|revert`, regex on release name/tag) and `failure_window_days` (7). Why: the DB location, which branch counts for deploys/restore, and what counts as a failed change are policy, not code; defaults keep the demo working with no config. Consequence: documented in `repopskit.yml` and `docs/architecture.md`; unknown keys remain errors. Failure detection by release name is a heuristic (change failure rate is only as good as release naming).
+
+## ADR-015 Release Agent inputs and scope — Accepted
+Decision: `release plan|prepare` take commits from exactly one source: `--commits FILE` (JSON list of `{sha, message, files}`, needs `--current-version`) or `--repo-path DIR` (local `git log` since the latest tag, version from that tag, `0.0.0` if none). No GitHub call is needed, so no network. Merge commits are skipped silently; non-conventional commits are reported (shas) and counted in notes, never an error. `prepare` supports only dry-run: the create-PR endpoint is not in `docs/external-apis.md` (TODO(verify)), so apply mode is refused and the refusal is audited. Pre-release tags such as `v1.2.0-rc1` are rejected with `VersionError` (exit 2). Why: deterministic, offline, safe by default.
+
+## ADR-016 LLM wrapper deferred; only Protocol and FakeLLM exist — Accepted
+Decision: `repopskit.llm` has `LLMClient` (Protocol), `FakeLLM` and one prompt file. The cache, monthly budget and `llm_calls` recording required by `.claude/rules/llm-usage.md` are not built yet, and the CLI never passes an LLM, so the release summary is reachable only from tests. Consequence: build the wrapper before any CLI path enables a real model (open question in progress.md).

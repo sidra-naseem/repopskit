@@ -23,3 +23,11 @@ class NotFoundError(GitHubError):
 
 class RateLimitError(GitHubError):
     """Rate limit exhausted and the reset is too far away to wait for."""
+
+
+class LLMError(RepOpsKitError):
+    """An LLM call failed (network, budget or provider error)."""
+
+
+class VersionError(RepOpsKitError):
+    """A version string is not MAJOR.MINOR.PATCH."""
