@@ -1,7 +1,7 @@
 """Ground-truth file helpers shared by plant_problems.py and gen_history.py.
 
 `planted_problems.json` lives in the OrderTrack directory (committed) and maps
-problem ids (P1..P9) to what a RepOpsKit module must find. Writers merge by id, so the two
+problem ids (P1..P10) to what a RepOpsKit module must find. Writers merge by id, so the two
 scripts can run in any order and are idempotent.
 """
 
@@ -20,7 +20,7 @@ REQUIRED_KEYS = (
     "expected_detection",
     "how_to_verify",
 )
-VALID_IDS = tuple(f"P{i}" for i in range(1, 10))
+VALID_IDS = tuple(f"P{i}" for i in range(1, 11))
 
 
 def validate(problem: dict[str, Any]) -> None:

@@ -195,6 +195,22 @@
       "location": [
         "fixtures/ground_truth.json"
       ]
+    },
+    {
+      "details": {
+        "command": "python scripts/gen_history.py --seed 42",
+        "generator": "scripts/gen_history.py",
+        "ground_truth": "fixtures/ground_truth.json",
+        "seed": 42
+      },
+      "expected_detection": "The `test` job of the synthetic `build` workflow is flagged slow on the planted window; the single spike is not.",
+      "expected_module": "anomaly",
+      "how_to_verify": "P10 in the generator ground_truth.json lists slow_run_ids and spike_run_id (build_runs.json, build_jobs.json).",
+      "id": "P10",
+      "kind": "ci_slowdown",
+      "location": [
+        "fixtures/ground_truth.json"
+      ]
     }
   ],
   "schema_version": 1
