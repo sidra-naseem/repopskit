@@ -31,3 +31,7 @@ class LLMError(RepOpsKitError):
 
 class VersionError(RepOpsKitError):
     """A version string is not MAJOR.MINOR.PATCH."""
+
+
+class PyPIError(RepOpsKitError):
+    """A PyPI call failed or returned an unusable body."""
