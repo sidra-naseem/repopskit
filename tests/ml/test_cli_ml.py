@@ -1,42 +1,10 @@
-import json
-import sys
-from datetime import datetime
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
 from repopskit.cli import app
-
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import gen_history as gh  # noqa: E402
-
-
-@pytest.fixture(scope="module")
-def history(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Fixture files written to a temp dir (never into tests/fixtures), seed 42, no git repo."""
-    out = tmp_path_factory.mktemp("hist")
-    plan = gh.build_plan(
-        42, datetime.fromisoformat(gh.DEFAULT_END), ROOT / "examples" / "ordertrack"
-    )
-    ci = {"test_results": plan.test_results}
-    (out / "test_results.json").write_text(json.dumps(ci))
-    runs = [{**r, "head_sha": "x"} for r in plan.build_runs]
-    (out / "build_runs.json").write_text(json.dumps({"workflow_runs": runs}))
-    (out / "build_jobs.json").write_text(
-        json.dumps({k: {"jobs": v} for k, v in plan.build_jobs.items()})
-    )
-    problems = [p for p in plan.ground_truth if p["id"] == "P10"]
-    (out / "ground_truth.json").write_text(json.dumps({"problems": problems}))
-    return out
-
-
-def config(tmp_path: Path) -> Path:
-    cfg = tmp_path / "repopskit.yml"
-    db = (tmp_path / "x.db").as_posix()
-    cfg.write_text(f"version: 1\nrepo: o/r\nmetrics:\n  db_path: {db}\nflaky:\n  min_runs: 5\n")
-    return cfg
+from tests.ml.helpers import ROOT, config
 
 
 def test_ml_flaky_prints_ranking_and_eval_marked_synthetic(history: Path, tmp_path: Path) -> None:
@@ -73,3 +41,60 @@ def test_ml_anomaly_reports_planted_window_and_eval(history: Path, tmp_path: Pat
     assert res.exit_code == 0, res.output
     assert "planted slowdown runs flagged:" in res.output
     assert "SYNTHETIC" in res.output
+
+
+def test_ml_triage_rules_only_prints_category_and_source(tmp_path: Path) -> None:
+    log = tmp_path / "a.log"
+    log.write_text("FAILED tests/a.py::t\n1 failed, 2 passed\n")
+    other = tmp_path / "b.log"
+    other.write_text("nothing recognisable\n")
+    res = CliRunner().invoke(
+        app, ["ml", "triage", str(log), str(other), "--config", str(config(tmp_path))]
+    )
+    assert res.exit_code == 0, res.output
+    assert f"{log}: test_failure (rule)" in res.output
+    assert f"{other}: unknown (fallback)" in res.output
+
+
+def test_ml_triage_unreadable_file_is_a_clean_error(tmp_path: Path) -> None:
+    res = CliRunner().invoke(
+        app, ["ml", "triage", str(tmp_path / "missing.log"), "--config", str(config(tmp_path))]
+    )
+    assert res.exit_code == 2 and "ERROR" in res.output
+
+
+def test_ml_triage_live_without_api_key_fails_before_any_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    log = tmp_path / "a.log"
+    log.write_text("opaque\n")
+    res = CliRunner().invoke(
+        app, ["ml", "triage", str(log), "--live", "--config", str(config(tmp_path))]
+    )
+    assert res.exit_code == 2 and "ANTHROPIC_API_KEY" in res.output
+
+
+def test_ml_triage_live_uses_the_llm_only_for_undecided_logs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from repopskit.llm.fake import FakeLLM
+
+    fake = FakeLLM(['{"category": "infra"}'])
+    monkeypatch.setattr("repopskit.llm.anthropic_client.AnthropicClient", lambda model: fake)
+    decided = tmp_path / "a.log"
+    decided.write_text("FAILED tests/a.py::t\n1 failed, 2 passed\n")
+    undecided = tmp_path / "b.log"
+    undecided.write_text("opaque\n")
+    cfg = tmp_path / "live.yml"
+    cfg.write_text(
+        f"version: 1\nrepo: o/r\nmetrics:\n  db_path: {(tmp_path / 'l.db').as_posix()}\n"
+        "llm:\n  input_usd_per_mtok: 1.0\n  output_usd_per_mtok: 1.0\n"
+    )
+    res = CliRunner().invoke(
+        app, ["ml", "triage", str(decided), str(undecided), "--live", "--config", str(cfg)]
+    )
+    assert res.exit_code == 0, res.output
+    assert f"{decided}: test_failure (rule)" in res.output
+    assert f"{undecided}: infra (llm)" in res.output
+    assert len(fake.calls) == 1

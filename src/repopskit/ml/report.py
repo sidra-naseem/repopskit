@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Plain-text formatting of ML results. Numbers are printed as measured, never rounded up."""
 
 from __future__ import annotations
@@ -6,6 +7,7 @@ from repopskit.config import FlakySettings
 from repopskit.ml.anomaly import Scored
 from repopskit.ml.evaluate import PRF, AnomalyEval, FlakyEval
 from repopskit.ml.flaky import FlakyReport
+from repopskit.ml.triage_eval import TriageEval
 
 
 def format_flaky(report: FlakyReport, cfg: FlakySettings, *, synthetic: bool) -> list[str]:
@@ -85,3 +87,49 @@ def format_anomaly_eval(ev: AnomalyEval, *, synthetic: bool) -> list[str]:
         f"  sustained false positives (spike included): {ev.sustained_false_positives}",
         f"  runs scored: {ev.scored_runs}",
     ]
+
+
+def format_eval_markdown(
+    flaky: FlakyEval, anomaly: AnomalyEval, triage: TriageEval, settings: dict[str, object]
+) -> str:
+    """The out/eval.md body. Every number is copied from a measurement; data is synthetic."""
+    lines = ["# RepOpsKit ML evaluation", ""]
+    lines += [
+        "All data below is SYNTHETIC (ADR-022, ADR-024); numbers describe the generators.",
+        "",
+    ]
+    lines += ["Settings: " + ", ".join(f"{k}={v}" for k, v in settings.items()), ""]
+    lines += ["## Flaky tests (planted P4), held-out later commits", ""]
+    lines += ["| model | precision | recall | f1 | tp | fp | fn |", "|---|---|---|---|---|---|---|"]
+    for name, m in (("rule", flaky.rule), ("classifier", flaky.classifier)):
+        lines.append(
+            f"| {name} | {m.precision:.3f} | {m.recall:.3f} | {m.f1:.3f} | {m.tp} | {m.fp} | {m.fn} |"
+        )
+    lines += [
+        "",
+        f"Commits: train={flaky.train_commits}, test={flaky.test_commits}; "
+        f"train rule positives={flaky.train_positives}. The classifier is trained on the "
+        "rule's labels, so it is not independent evidence.",
+        "",
+    ]
+    lines += [
+        "| planted test | failed attempts | attempts | commits | mixed commits |",
+        "|---|---|---|---|---|",
+    ]
+    for o in sorted(flaky.observed.values(), key=lambda x: x.test_id):
+        lines.append(
+            f"| {o.test_id} | {o.failed_attempts} | {o.attempts} | {o.commits} | {o.mixed_commits} |"
+        )
+    lines += ["", "## Anomaly (planted P10)", ""]
+    lines += [f"- {x[2:]}" for x in format_anomaly_eval(anomaly, synthetic=True)[1:]]
+    lines += ["", "## Log triage (rules only; LLM stage not measured)", ""]
+    lines += [
+        f"- logs: {triage.total}, coverage: {triage.coverage:.3f} ({triage.covered}/{triage.total})",
+        f"- accuracy on covered: {triage.covered_accuracy:.3f} ({triage.correct}/{triage.covered})",
+        f"- abstained (left for the LLM): {', '.join(triage.abstained) or 'none'}",
+        f"- wrong: {', '.join(triage.wrong) or 'none'}",
+        "- fixtures are hand-written by the project author, so this is a regression check, "
+        "not an accuracy claim for real logs.",
+        "",
+    ]
+    return "\n".join(lines)

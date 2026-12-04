@@ -471,3 +471,111 @@ def ml_anomaly(
         raise typer.Exit(2) from e
     for line in lines:
         typer.echo(line)
+
+
+@ml_app.command("triage")
+def ml_triage(
+    logs: Annotated[list[Path], typer.Argument(help="CI log files to classify.")],
+    config: ConfigOpt = Path("repopskit.yml"),
+    live: Annotated[
+        bool, typer.Option("--live", help="Let the LLM decide logs the rules cannot (billed).")
+    ] = False,
+) -> None:
+    """Classify CI failure logs by rules; with --live the LLM handles only the undecided ones."""
+    from repopskit.clock import SystemClock
+    from repopskit.errors import LLMError
+    from repopskit.llm.anthropic_client import AnthropicClient
+    from repopskit.llm.wrapper import AuditedLLM
+    from repopskit.ml.triage import triage
+    from repopskit.store import open_session
+
+    cfg = _settings(config)
+    session = open_session(cfg.metrics.db_path) if live else None
+    try:
+        llm = None
+        if session is not None:
+            llm = AuditedLLM(AnthropicClient(cfg.llm.model), session, SystemClock(), cfg.llm)
+        for path in logs:
+            try:
+                res = triage(path.read_text(encoding="utf-8", errors="replace"), llm)
+            except (LLMError, OSError) as e:
+                typer.echo(f"ERROR: {path}: {e}", err=True)
+                raise typer.Exit(2) from e
+            typer.echo(f"{path}: {res.category} ({res.source})")
+    except LLMError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    finally:
+        if session is not None:
+            session.close()
+
+
+@ml_app.command("eval")
+def ml_eval(
+    fixtures: FixturesDirOpt,
+    truth: Annotated[Path, typer.Option(help="planted_problems.json (P4 test ids).")],
+    logs: Annotated[Path, typer.Option(help="Dir with labelled logs and labels.json.")],
+    config: ConfigOpt = Path("repopskit.yml"),
+    out: Annotated[Path, typer.Option(help="Markdown report path (inside the repo).")] = Path(
+        "out/eval.md"
+    ),
+    repo_root: Annotated[Path, typer.Option(help="Report must stay inside this directory.")] = Path(
+        "."
+    ),
+) -> None:
+    """Write out/eval.md: flaky, anomaly and triage evaluation, measured numbers only."""
+    from repopskit.errors import MLError
+    from repopskit.ml.anomaly import detect
+    from repopskit.ml.evaluate import evaluate_anomaly, evaluate_flaky
+    from repopskit.ml.load import (
+        flaky_truth,
+        load_job_samples,
+        load_records,
+        load_test_results_file,
+        p10_truth,
+    )
+    from repopskit.ml.report import format_eval_markdown
+    from repopskit.ml.triage_eval import evaluate_triage
+    from repopskit.store import ingest_test_results, open_session
+
+    cfg = _settings(config)
+    root = repo_root.resolve()
+    target = (out if out.is_absolute() else root / out).resolve()
+    if target == root or root not in target.parents:
+        typer.echo(f"ERROR: {target} is not a file inside {root}", err=True)
+        raise typer.Exit(2)
+    try:
+        with open_session(cfg.metrics.db_path) as s:
+            ingest_test_results(s, load_test_results_file(fixtures / "test_results.json"))
+            records = load_records(s)
+        flaky_ev = evaluate_flaky(records, flaky_truth(truth), cfg.flaky)
+        scored = detect(
+            load_job_samples(fixtures / "build_runs.json", fixtures / "build_jobs.json"),
+            cfg.metrics.anomaly,
+        )
+        t = p10_truth(fixtures / "ground_truth.json")
+        anomaly_ev = evaluate_anomaly(
+            scored, t["workflow"], t["job"], set(t["slow_run_ids"]), int(t["spike_run_id"])
+        )
+        triage_ev = evaluate_triage(logs)
+    except MLError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    settings = {
+        "seed": cfg.flaky.seed,
+        "train_fraction": cfg.flaky.train_fraction,
+        "threshold": cfg.flaky.quarantine_threshold,
+        "anomaly_threshold": cfg.metrics.anomaly.threshold,
+        "window_runs": cfg.metrics.anomaly.window_runs,
+    }
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            format_eval_markdown(flaky_ev, anomaly_ev, triage_ev, settings),
+            encoding="utf-8",
+            newline="\n",
+        )
+    except OSError as e:
+        typer.echo(f"ERROR: cannot write {target}: {e}", err=True)
+        raise typer.Exit(2) from e
+    typer.echo(f"wrote {out}")

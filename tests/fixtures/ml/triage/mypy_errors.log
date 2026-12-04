@@ -1,0 +1,4 @@
+Run mypy src
+src/app/service.py:31: error: Incompatible return type [return-value]
+src/app/db.py:9: error: Name "x" is not defined [name-defined]
+Found 2 errors in 2 files (checked 14 source files)

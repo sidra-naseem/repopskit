@@ -1,6 +1,6 @@
 # Progress (update at the end of every session)
 
-Current phase: **7 ML part A** done (LLM wrapper, flaky, anomaly). Next: Phase 7 part B (log triage + `ml eval` report `out/eval.md`). Streamlit metrics page stays in Phase 9
+Current phase: **7 ML** done (parts A and B). Next: Phase 8 (Friction/Traffic). Streamlit metrics page stays in Phase 9
 
 | Phase | Status |
 |---|---|
@@ -10,11 +10,14 @@ Current phase: **7 ML part A** done (LLM wrapper, flaky, anomaly). Next: Phase 7
 | 4 Release | done |
 | 5 Dependency | done |
 | 6 CVE | done |
-| 7 ML | part A done; part B (triage, eval report) todo |
+| 7 ML | done |
 | 8 Friction/Traffic | todo |
 | 9 Polish | todo (includes Streamlit metrics page from Phase 3) |
 
 ## Last session
+Phase 7 part B: `ml/triage.py` (rules then audited LLM, JSON validated, untrusted log redacted and delimited), prompt `log_triage.md`, 18 labelled synthetic logs in `tests/fixtures/ml/triage`, `ml/triage_eval.py`, CLI `ml triage [--live]` and `ml eval` (writes `out/eval.md`). ADR-024. Measured: triage coverage 16/18, accuracy on covered 16/16 (rules only; LLM stage unmeasured). Onboarding handoff: `docs/handoff-phases-1-7.md`.
+
+Phase 7 part A (below).
 Phase 7 part A, two commits. (1) `scripts/history_extra.py`: additive synthetic `test_results.json`, `build_runs.json`/`build_jobs.json` (40 runs) and P10 (3x `test`-job slowdown over 8 runs, one spike); existing runs/jobs/PRs/reviews/P6-P9/SHAs hash-pinned unchanged. ADR-022 (flaky probabilities 0.15/0.20/0.10/0.25 are synthetic assumptions, never tuned). (2) `llm/wrapper.py` (cache, monthly budget, `llm_calls`, JSON retry then fallback), `llm/anthropic_client.py` (built, stub-tested only), `ml/` (features, flaky, anomaly, evaluate, load, report), store tables `test_results`/`llm_calls`/`llm_cache`, CLI `repopskit ml flaky|anomaly`. ADR-023. Measured on the seed-42 synthetic history (held-out 14 of 35 commits): rule P/R/F1 1.000/1.000/1.000, classifier 1.000/0.750/0.857 (tp=3 fp=0 fn=1; 4 train positives; a first run scored 1.0/1.0 only because a feature leaked the rule label, removed after review); planted slowdown 8/8 flagged and sustained; spike flagged but not sustained; 4 other point flags (1 in `build/test`, 3 in `build/package`, where whole-second rounding makes MAD 0), 0 sustained false positives.
 
 Earlier: Phase 6.
@@ -36,7 +39,7 @@ Previous session (Phase 2 cleanup): see git log.
 Phase 2 cleanup after part B review. `planted_problems.json` is now committed with P1-P9 in the skill's schema (id, kind, location, expected_module, expected_detection, how_to_verify, details); plant/revert rewrite it identically and never delete it; P6-P9 point to the generator output and carry seed 42. Plant/revert test moved to `tests/scripts/` and compares sha256 hashes. P1 re-chosen with `scripts/record_p1_fixtures.py` (one approved batch: 2 PyPI GETs, 1 OSV querybatch, 2 vuln GETs; full responses saved): requests 2.33.1 and pydantic 2.13.5 have no OSV advisory; jinja2 3.1.5 is P3 only. Docs updated: requirements §5, ADR-009 addendum, plant-problem skill, development-plan §3 first step. Ruff, mypy, pytest green.
 
 ## Next step
-Phase 7 part B: log triage (rules then LLM fallback via `AuditedLLM`, JSON validated), `ml triage`, `ml eval` writing `out/eval.md`; verify LLM prices before any `--live` call.
+Phase 8: Friction Miner and Traffic Controller per `docs/development-plan.md` §8. Verify LLM prices (and set them in `repopskit.yml`) before any `--live` call.
 
 ## Open questions
 - The planted pins requests 2.33.1 / pydantic 2.13.5 were not test-installed with the other planted pins (no further network used); resolution against fastapi 0.165.0 is unverified.
