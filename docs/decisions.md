@@ -39,3 +39,4 @@ Decision: `scripts/plant_problems.py` holds the clean and planted text of every 
 
 ## ADR-012 History generator builds a separate repo, never touches this one — Accepted
 Decision: `scripts/gen_history.py` writes a new git repo (copy of the app, 35 backdated Conventional Commits, one squash-merged PR each) plus synthetic fixtures under `--out` (default `out/`, gitignored). Time comes from `--end-date`, randomness from `--seed`; same arguments give the same SHAs. PR/review payload fields are synthetic and marked TODO(verify) because `docs/external-apis.md` does not list them. Consequence: P6-P9 ground truth lives in `<out>/fixtures/ground_truth.json`, not in `examples/ordertrack`.
+
