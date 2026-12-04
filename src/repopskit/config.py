@@ -56,6 +56,10 @@ class AnomalySettings(_Strict):
 
 class MetricsSettings(_Strict):
     window_days: int = 30
+    db_path: str = "out/repopskit.db"
+    default_branch: str = "main"
+    failure_release_pattern: str = "hotfix|revert"
+    failure_window_days: int = 7
     anomaly: AnomalySettings = AnomalySettings()
 
 

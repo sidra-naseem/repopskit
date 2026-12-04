@@ -25,6 +25,10 @@ cve:
   sla_days: {critical: 2, high: 7, medium: 30, low: 90}
 metrics:
   window_days: 30
+  db_path: out/repopskit.db        # SQLite file (gitignored)
+  default_branch: main             # branch whose runs count for deploy/restore metrics
+  failure_release_pattern: "hotfix|revert"   # release name/tag regex that marks a failed change
+  failure_window_days: 7           # a release matching the pattern within N days of the prior one = failure
   anomaly:
     method: rolling_mad
     window_runs: 20

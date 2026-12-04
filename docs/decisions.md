@@ -39,3 +39,9 @@ Decision: `scripts/plant_problems.py` holds the clean and planted text of every 
 
 ## ADR-012 History generator builds a separate repo, never touches this one — Accepted
 Decision: `scripts/gen_history.py` writes a new git repo (copy of the app, 35 backdated Conventional Commits, one squash-merged PR each) plus synthetic fixtures under `--out` (default `out/`, gitignored). Time comes from `--end-date`, randomness from `--seed`; same arguments give the same SHAs. PR/review payload fields are synthetic and marked TODO(verify) because `docs/external-apis.md` does not list them. Consequence: P6-P9 ground truth lives in `<out>/fixtures/ground_truth.json`, not in `examples/ordertrack`.
+
+## ADR-013 head_branch added to workflow_runs — Accepted
+Decision: `workflow_runs` gets a `head_branch` column (GitHub run field `head_branch`, already in recorded fixtures). Why: time to restore needs the first successful run on the default branch after a failed one; without the branch, PR-branch runs would be mixed in. Consequence: `docs/database-design.md` updated; existing DBs must be re-created (no migrations yet, DB is derived data from ingest).
+
+## ADR-014 Metrics config keys — Accepted
+Decision: `metrics:` gains `db_path` (default `out/repopskit.db`), `default_branch` (`main`), `failure_release_pattern` (`hotfix|revert`, regex on release name/tag) and `failure_window_days` (7). Why: the DB location, which branch counts for deploys/restore, and what counts as a failed change are policy, not code; defaults keep the demo working with no config. Consequence: documented in `repopskit.yml` and `docs/architecture.md`; unknown keys remain errors. Failure detection by release name is a heuristic (change failure rate is only as good as release naming).
