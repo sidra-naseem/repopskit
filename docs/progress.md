@@ -26,3 +26,4 @@ Run §3 prompt from `docs/development-plan.md` (Metrics Engine), starting with `
 - PR/review payload fields in generated fixtures are synthetic (TODO(verify), resolved by the §3 first step).
 - SQLAlchemy 2.0.50 / pytest 8.4.2 pins not re-verified on PyPI (ADR-010).
 - ADR-009 got the demo-repo exclusion note; ADR-007 is the demo-repo ADR, move it there if preferred.
+
