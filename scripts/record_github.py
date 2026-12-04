@@ -63,9 +63,9 @@ class Recorder:
 def record(
     token: str,
     pulls_repo: str,
+    out: Path,
     reviews_repo: str | None = None,
     reviews_pr: int | None = None,
-    out: Path = OUT,
 ) -> list[str]:
     """Run the recording; returns saved file names. _meta.json is written even on failure."""
     headers = {
@@ -98,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--pulls-repo", default=DEFAULT_REPO, metavar="OWNER/REPO")
     p.add_argument("--reviews-repo", metavar="OWNER/REPO")
     p.add_argument("--reviews-pr", type=int)
+    p.add_argument("--out-dir", type=Path, default=OUT, help="default tests/fixtures/github")
     a = p.parse_args(argv)
     if not a.record:
         p.print_help()
@@ -107,11 +108,11 @@ def main(argv: list[str] | None = None) -> int:
         print("error: GITHUB_TOKEN is not set in the environment", file=sys.stderr)
         return 2
     try:
-        saved = record(token, a.pulls_repo, a.reviews_repo, a.reviews_pr)
+        saved = record(token, a.pulls_repo, a.out_dir, a.reviews_repo, a.reviews_pr)
     except httpx.HTTPStatusError as exc:
         print(f"error: HTTP {exc.response.status_code} for {exc.request.url.path}", file=sys.stderr)
         return 1
-    print(f"saved {len(saved)} files to {OUT.relative_to(ROOT)}: {', '.join(saved)} + _meta.json")
+    print(f"saved {len(saved)} files to {a.out_dir}: {', '.join(saved)} + _meta.json")
     return 0
 
 
