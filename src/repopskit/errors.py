@@ -35,3 +35,7 @@ class VersionError(RepOpsKitError):
 
 class PyPIError(RepOpsKitError):
     """A PyPI call failed or returned an unusable body."""
+
+
+class OsvError(RepOpsKitError):
+    """An OSV call failed or returned an unusable body."""
