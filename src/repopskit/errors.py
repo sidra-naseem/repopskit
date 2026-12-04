@@ -11,3 +11,15 @@ class ConfigError(RepOpsKitError):
 
 class DryRunError(RepOpsKitError):
     """A write was attempted while mode == dry-run."""
+
+
+class GitHubError(RepOpsKitError):
+    """A GitHub API call failed."""
+
+
+class NotFoundError(GitHubError):
+    """GitHub answered 404."""
+
+
+class RateLimitError(GitHubError):
+    """Rate limit exhausted and the reset is too far away to wait for."""
