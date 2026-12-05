@@ -1,0 +1,6 @@
+Run python -m compileall app
+  File "app/routes.py", line 18
+    def handler(:
+                ^
+SyntaxError: invalid syntax
+Error: Process completed with exit code 1.

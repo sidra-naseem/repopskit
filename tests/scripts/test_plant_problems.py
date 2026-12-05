@@ -46,7 +46,9 @@ def test_embedded_clean_text_matches_committed_app() -> None:
 def test_apply_plants_everything(target: Path) -> None:
     assert pp.run(target, revert=False) == 0
     assert set(pp.state(target).values()) == {"planted"}
-    assert sorted(planted_truth.load(target)) == [f"P{i}" for i in range(1, 10)]
+    assert sorted(planted_truth.load(target), key=lambda k: int(k[1:])) == [
+        f"P{i}" for i in range(1, 11)
+    ]
 
 
 def test_apply_is_idempotent(target: Path) -> None:
@@ -78,8 +80,8 @@ def test_committed_ground_truth_matches_script() -> None:
     assert committed == {p["id"]: p for p in pp.GROUND_TRUTH}
 
 
-def test_ground_truth_has_required_fields_for_all_nine() -> None:
-    assert [p["id"] for p in pp.GROUND_TRUTH] == [f"P{i}" for i in range(1, 10)]
+def test_ground_truth_has_required_fields_for_all_ten() -> None:
+    assert [p["id"] for p in pp.GROUND_TRUTH] == [f"P{i}" for i in range(1, 11)]
     for p in pp.GROUND_TRUTH:
         for key in planted_truth.REQUIRED_KEYS:
             assert p[key], (p["id"], key)

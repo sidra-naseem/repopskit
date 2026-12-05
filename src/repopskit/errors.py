@@ -39,3 +39,7 @@ class PyPIError(RepOpsKitError):
 
 class OsvError(RepOpsKitError):
     """An OSV call failed or returned an unusable body."""
+
+
+class MLError(RepOpsKitError):
+    """The ML layer cannot proceed (e.g. one training class, too little data)."""

@@ -21,6 +21,10 @@ class LLMSettings(_Strict):
     model: str = "claude-sonnet-5-5"
     max_tokens: int = 800
     monthly_budget_usd: float = 5.0
+    # USD per million tokens, from the provider's price page. No default on purpose: unset
+    # prices make a real call fail closed rather than guess.  TODO(verify) before --live.
+    input_usd_per_mtok: float | None = None
+    output_usd_per_mtok: float | None = None
 
 
 class ReleaseSettings(_Strict):
@@ -53,7 +57,9 @@ class CveSettings(_Strict):
 class AnomalySettings(_Strict):
     method: Literal["rolling_mad"] = "rolling_mad"
     window_runs: int = 20
-    threshold: float = 3.5
+    threshold: float = 3.5  # robust z-score (Iglewicz-Hoaglin convention)
+    min_history: int = 8  # runs needed before a job can be scored
+    sustained_runs: int = 3  # consecutive flagged runs that make a slowdown, not a spike
 
 
 class MetricsSettings(_Strict):
@@ -67,7 +73,10 @@ class MetricsSettings(_Strict):
 
 class FlakySettings(_Strict):
     min_runs: int = 5
-    quarantine_threshold: float = 0.6
+    quarantine_threshold: float = 0.6  # classifier probability at or above which a test is flagged
+    attempt_minutes: float = 2.0  # assumed cost of one CI attempt, to rank by wasted minutes
+    seed: int = 42
+    train_fraction: float = 0.6  # first share of commits (by run id) used for training
 
 
 class FrictionSettings(_Strict):
