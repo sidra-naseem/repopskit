@@ -6,7 +6,7 @@ from typer.testing import CliRunner
 from repopskit.cli import app
 from tests.ml.helpers import ROOT, config
 
-LOGS = ROOT / "tests" / "fixtures" / "ml" / "triage"
+LOGS = ROOT / "tests" / "fixtures" / "logs" / "labelled.json"
 
 
 def test_ml_eval_writes_a_markdown_report_with_measured_numbers(

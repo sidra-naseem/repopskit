@@ -1,0 +1,76 @@
+# Log triage rules. Written from the DEV split of tests/fixtures/logs/labelled.json only.
+# A log is decided by rules only when exactly one category matches; if two categories
+# match, the rules abstain (the LLM stage, or "unknown", decides).
+# Patterns are Python regexes, case-insensitive, multiline, run on the tail of the log.
+rules:
+  - id: infra-connection-reset
+    category: infra
+    pattern: 'connection reset by peer'
+    comment: Network drop while downloading (pip, git or an action); not caused by the code.
+  - id: infra-runner-shutdown
+    category: infra
+    pattern: 'runner has received a shutdown signal'
+    comment: The hosted or self-hosted runner was stopped or cancelled mid-job.
+  - id: infra-dns
+    category: infra
+    pattern: 'could not resolve host'
+    comment: DNS failure reaching github.com or a package index.
+  - id: infra-job-time-limit
+    category: infra
+    pattern: 'exceeded the maximum execution time'
+    comment: Job hit the workflow time limit (usually a hung runner or step).
+
+  - id: dependency-resolution
+    category: dependency
+    pattern: 'ResolutionImpossible|conflicting dependencies'
+    comment: pip cannot find a set of versions satisfying all pins.
+  - id: dependency-import-name
+    category: dependency
+    pattern: 'cannot import name'
+    comment: A symbol moved or was removed in a newer version of a library.
+  - id: dependency-shared-object
+    category: dependency
+    pattern: 'cannot open shared object file'
+    comment: A compiled wheel needs a system library that is missing or changed.
+  - id: dependency-module-missing
+    category: dependency
+    pattern: 'ModuleNotFoundError'
+    comment: A package is not installed or was renamed after an upgrade.
+
+  - id: flaky-marker-text
+    category: flaky
+    pattern: '\bflaky\b|rerun \d+ of \d+|passed when re-run|passed on the previous attempt'
+    comment: The log itself says the test is flaky or passed on a retry of the same commit.
+  - id: flaky-db-locked
+    category: flaky
+    pattern: 'database is locked'
+    comment: SQLite writer contention between parallel tests; intermittent.
+  - id: flaky-upstream-timeout-assert
+    category: flaky
+    pattern: 'AssertionError: upstream timeout'
+    comment: Test asserts on a random latency draw (test_upstream_latency_within_budget).
+  - id: flaky-wall-clock-second
+    category: flaky
+    pattern: 'where \d+ = datetime\.datetime\(.*\)\.second'
+    comment: Test compares the seconds field of two wall-clock times; fails across a second boundary.
+  - id: flaky-set-order
+    category: flaky
+    pattern: '= list\(\{'
+    comment: Source line in the failure shows a set turned into a list; order depends on hash seed.
+
+  - id: bug-key-error
+    category: real_bug
+    pattern: '\bKeyError\b'
+    comment: Code read a missing dict key; deterministic logic error.
+  - id: bug-none-attribute
+    category: real_bug
+    pattern: "'NoneType' object has no attribute"
+    comment: Code used a value that was None; deterministic logic error.
+  - id: bug-http-status-mismatch
+    category: real_bug
+    pattern: 'assert \(?\d{3} == \d{3}\)?'
+    comment: Endpoint returned a different HTTP status than the test expects.
+  - id: bug-collection-length
+    category: real_bug
+    pattern: '(Left|Right) contains one more item'
+    comment: Collections differ by an element (a behaviour change, e.g. a removed transition).

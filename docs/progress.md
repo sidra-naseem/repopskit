@@ -1,6 +1,6 @@
 # Progress (update at the end of every session)
 
-Current phase: **7 ML** done (parts A and B). Next: Phase 8 (Friction/Traffic). Streamlit metrics page stays in Phase 9
+Current phase: **7 ML** done (parts A, B and B2 triage v2). Next: Phase 8 (Friction/Traffic). Streamlit metrics page stays in Phase 9
 
 | Phase | Status |
 |---|---|
@@ -15,6 +15,9 @@ Current phase: **7 ML** done (parts A and B). Next: Phase 8 (Friction/Traffic). 
 | 9 Polish | todo (includes Streamlit metrics page from Phase 3) |
 
 ## Last session
+Phase 7 triage v2 (ADR-025, supersedes ADR-024 categories): categories infra/flaky/real_bug/dependency/unknown; YAML rules `data/triage_rules.yml`; `ml/triage_cluster.py` (exact-match clustering after normalisation); `tests/fixtures/logs/labelled.json` (11 real pytest logs from a planted OrderTrack copy + synthetic, dev/test split) and README; `ml eval` reports dev and test per-category precision/recall, confusion, rule vs LLM share (FakeLLM stand-in always unknown). Measured TEST: 9/19 resolved by rules, all correct, accuracy 0.579, unknown rate 0.526; rules not tuned after the test run. `test_orders_start_empty` has no real failure log (pytest-randomly not installed, no network).
+
+Previous: Phase 7 part B (v1).
 Phase 7 part B: `ml/triage.py` (rules then audited LLM, JSON validated, untrusted log redacted and delimited), prompt `log_triage.md`, 18 labelled synthetic logs in `tests/fixtures/ml/triage`, `ml/triage_eval.py`, CLI `ml triage [--live]` and `ml eval` (writes `out/eval.md`). ADR-024. Measured: triage coverage 16/18, accuracy on covered 16/16 (rules only; LLM stage unmeasured). Onboarding handoff: `docs/handoff-phases-1-7.md`.
 
 Phase 7 part A (below).

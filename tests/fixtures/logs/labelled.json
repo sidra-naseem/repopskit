@@ -1,0 +1,350 @@
+{
+ "dev_ids": [
+  "real-flaky-order-1",
+  "real-flaky-latency-1",
+  "real-flaky-second-1",
+  "real-flaky-multi-1",
+  "real-bug-1",
+  "syn-infra-1",
+  "syn-infra-3",
+  "syn-infra-5",
+  "syn-infra-7",
+  "syn-dep-1",
+  "syn-dep-3",
+  "syn-dep-5",
+  "syn-dep-7",
+  "syn-bug-1",
+  "syn-bug-3",
+  "syn-flaky-1",
+  "syn-flaky-3",
+  "syn-unk-1",
+  "syn-amb-1"
+ ],
+ "test_ids": [
+  "real-flaky-order-2",
+  "real-flaky-latency-2",
+  "real-flaky-multi-2",
+  "real-flaky-multi-3",
+  "real-flaky-multi-4",
+  "real-bug-2",
+  "syn-infra-2",
+  "syn-infra-4",
+  "syn-infra-6",
+  "syn-infra-8",
+  "syn-dep-2",
+  "syn-dep-4",
+  "syn-dep-6",
+  "syn-bug-2",
+  "syn-bug-4",
+  "syn-flaky-2",
+  "syn-flaky-4",
+  "syn-unk-2",
+  "syn-amb-2"
+ ],
+ "logs": [
+  {
+   "id": "real-flaky-order-1",
+   "label": "flaky",
+   "source": "real",
+   "ambiguous": false,
+   "note": "",
+   "log": "...F.                                                                    [100%]\n================================== FAILURES ===================================\n______________________ test_status_names_listed_in_order ______________________\n\n    def test_status_names_listed_in_order() -> None:\n        names = list({\"paid\", \"shipped\"})\n>       assert names == [\"paid\", \"shipped\"]\nE       AssertionError: assert ['shipped', 'paid'] == ['paid', 'shipped']\nE         \nE         At index 0 diff: 'shipped' != 'paid'\nE         Use -v to get more diff\n\ntests\\test_regressions.py:41: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_regressions.py::test_status_names_listed_in_order - Asserti...\n"
+  },
+  {
+   "id": "real-flaky-order-2",
+   "label": "flaky",
+   "source": "real",
+   "ambiguous": false,
+   "note": "",
+   "log": "...F.                                                                    [100%]\n================================== FAILURES ===================================\n______________________ test_status_names_listed_in_order ______________________\n\n    def test_status_names_listed_in_order() -> None:\n        names = list({\"paid\", \"shipped\"})\n>       assert names == [\"paid\", \"shipped\"]\nE       AssertionError: assert ['shipped', 'paid'] == ['paid', 'shipped']\nE         \nE         At index 0 diff: 'shipped' != 'paid'\nE         Use -v to get more diff\n\ntests\\test_regressions.py:41: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_regressions.py::test_status_names_listed_in_order - Asserti...\n"
+  },
+  {
+   "id": "real-flaky-latency-1",
+   "label": "flaky",
+   "source": "real",
+   "ambiguous": false,
+   "note": "",
+   "log": "....F                                                                    [100%]\n================================== FAILURES ===================================\n_____________________ test_upstream_latency_within_budget _____________________\n\n    def test_upstream_latency_within_budget() -> None:\n        latency_ms = random.random() * 100\n>       assert latency_ms >= 25, \"upstream timeout\"\nE       AssertionError: upstream timeout\nE       assert 23.5162710543517 >= 25\n\ntests\\test_regressions.py:46: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_regressions.py::test_upstream_latency_within_budget - Asser...\n"
+  },
+  {
+   "id": "real-flaky-latency-2",
+   "label": "flaky",
+   "source": "real",
+   "ambiguous": false,
+   "note": "",
+   "log": "....F                                                                    [100%]\n================================== FAILURES ===================================\n_____________________ test_upstream_latency_within_budget _____________________\n\n    def test_upstream_latency_within_budget() -> None:\n        latency_ms = random.random() * 100\n>       assert latency_ms >= 25, \"upstream timeout\"\nE       AssertionError: upstream timeout\nE       assert 7.941647649478201 >= 25\n\ntests\\test_regressions.py:46: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_regressions.py::test_upstream_latency_within_budget - Asser...\n"
+  },
+  {
+   "id": "real-flaky-second-1",
+   "label": "flaky",
+   "source": "real",
+   "ambiguous": false,
+   "note": "",
+   "log": "..F..                                                                    [100%]\n================================== FAILURES ===================================\n_______________ test_updated_at_same_second_after_status_change _______________\n\n    def test_updated_at_same_second_after_status_change() -> None:\n        client = TestClient(create_app(\"sqlite://\", clock=system_clock))\n        created = client.post(\"/orders\", json=PAYLOAD).json()\n        time.sleep(0.25)\n        updated = client.patch(f\"/orders/{created['id']}/status\", json={\"status\": \"paid\"}).json()\n        first = datetime.fromisoformat(created[\"created_at\"])\n        second = datetime.fromisoformat(updated[\"updated_at\"])\n>       assert first.second == second.second\nE       assert 25 == 26\nE        +  where 25 = datetime.datetime(2026, 12, 6, 6, 45, 25, 850996, tzinfo=datetime.timezone.utc).second\nE        +  and   26 = datetime.datetime(2026, 12, 6, 6, 45, 26, 121076, tzinfo=datetime.timezone.utc).second\n\ntests\\test_regressions.py:36: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_regressions.py::test_updated_at_same_second_after_status_change\n"
+  },
+  {
+   "id": "real-flaky-multi-1",
+   "label": "flaky",
+   "source": "real",
+   "ambiguous": true,
+   "note": "two flaky tests failed in one run",
+   "log": "..FF.                                                                    [100%]\n================================== FAILURES ===================================\n_______________ test_updated_at_same_second_after_status_change _______________\n\n    def test_updated_at_same_second_after_status_change() -> None:\n        client = TestClient(create_app(\"sqlite://\", clock=system_clock))\n        created = client.post(\"/orders\", json=PAYLOAD).json()\n        time.sleep(0.25)\n        updated = client.patch(f\"/orders/{created['id']}/status\", json={\"status\": \"paid\"}).json()\n        first = datetime.fromisoformat(created[\"created_at\"])\n        second = datetime.fromisoformat(updated[\"updated_at\"])\n>       assert first.second == second.second\nE       assert 43 == 44\nE        +  where 43 = datetime.datetime(2026, 12, 6, 6, 46, 43, 736801, tzinfo=datetime.timezone.utc).second\nE        +  and   44 = datetime.datetime(2026, 12, 6, 6, 46, 44, 8488, tzinfo=datetime.timezone.utc).second\n\ntests\\test_regressions.py:36: AssertionError\n______________________ test_status_names_listed_in_order ______________________\n\n    def test_status_names_listed_in_order() -> None:\n        names = list({\"paid\", \"shipped\"})\n>       assert names == [\"paid\", \"shipped\"]\nE       AssertionError: assert ['shipped', 'paid'] == ['paid', 'shipped']\nE         \nE         At index 0 diff: 'shipped' != 'paid'\nE         Use -v to get more diff\n\ntests\\test_regressions.py:41: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_regressions.py::test_updated_at_same_second_after_status_change\nFAILED tests/test_regressions.py::test_status_names_listed_in_order - Asserti...\n"
+  },
+  {
+   "id": "real-flaky-multi-2",
+   "label": "flaky",
+   "source": "real",
+   "ambiguous": true,
+   "note": "two flaky tests failed in one run",
+   "log": "...FF                                                                    [100%]\n================================== FAILURES ===================================\n______________________ test_status_names_listed_in_order ______________________\n\n    def test_status_names_listed_in_order() -> None:\n        names = list({\"paid\", \"shipped\"})\n>       assert names == [\"paid\", \"shipped\"]\nE       AssertionError: assert ['shipped', 'paid'] == ['paid', 'shipped']\nE         \nE         At index 0 diff: 'shipped' != 'paid'\nE         Use -v to get more diff\n\ntests\\test_regressions.py:41: AssertionError\n_____________________ test_upstream_latency_within_budget _____________________\n\n    def test_upstream_latency_within_budget() -> None:\n        latency_ms = random.random() * 100\n>       assert latency_ms >= 25, \"upstream timeout\"\nE       AssertionError: upstream timeout\nE       assert 11.955533298661635 >= 25\n\ntests\\test_regressions.py:46: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_regressions.py::test_status_names_listed_in_order - Asserti...\nFAILED tests/test_regressions.py::test_upstream_latency_within_budget - Asser...\n"
+  },
+  {
+   "id": "real-flaky-multi-3",
+   "label": "flaky",
+   "source": "real",
+   "ambiguous": true,
+   "note": "three flaky tests failed in one run",
+   "log": "..FFF                                                                    [100%]\n================================== FAILURES ===================================\n_______________ test_updated_at_same_second_after_status_change _______________\n\n    def test_updated_at_same_second_after_status_change() -> None:\n        client = TestClient(create_app(\"sqlite://\", clock=system_clock))\n        created = client.post(\"/orders\", json=PAYLOAD).json()\n        time.sleep(0.25)\n        updated = client.patch(f\"/orders/{created['id']}/status\", json={\"status\": \"paid\"}).json()\n        first = datetime.fromisoformat(created[\"created_at\"])\n        second = datetime.fromisoformat(updated[\"updated_at\"])\n>       assert first.second == second.second\nE       assert 2 == 3\nE        +  where 2 = datetime.datetime(2026, 12, 6, 6, 47, 2, 923315, tzinfo=datetime.timezone.utc).second\nE        +  and   3 = datetime.datetime(2026, 12, 6, 6, 47, 3, 194601, tzinfo=datetime.timezone.utc).second\n\ntests\\test_regressions.py:36: AssertionError\n______________________ test_status_names_listed_in_order ______________________\n\n    def test_status_names_listed_in_order() -> None:\n        names = list({\"paid\", \"shipped\"})\n>       assert names == [\"paid\", \"shipped\"]\nE       AssertionError: assert ['shipped', 'paid'] == ['paid', 'shipped']\nE         \nE         At index 0 diff: 'shipped' != 'paid'\nE         Use -v to get more diff\n\ntests\\test_regressions.py:41: AssertionError\n_____________________ test_upstream_latency_within_budget _____________________\n\n    def test_upstream_latency_within_budget() -> None:\n        latency_ms = random.random() * 100\n>       assert latency_ms >= 25, \"upstream timeout\"\nE       AssertionError: upstream timeout\nE       assert 7.364644481484673 >= 25\n\ntests\\test_regressions.py:46: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_regressions.py::test_updated_at_same_second_after_status_change\nFAILED tests/test_regressions.py::test_status_names_listed_in_order - Asserti...\nFAILED tests/test_regressions.py::test_upstream_latency_within_budget - Asser...\n"
+  },
+  {
+   "id": "real-flaky-multi-4",
+   "label": "flaky",
+   "source": "real",
+   "ambiguous": true,
+   "note": "three flaky tests failed in one run",
+   "log": "..FFF                                                                    [100%]\n================================== FAILURES ===================================\n_______________ test_updated_at_same_second_after_status_change _______________\n\n    def test_updated_at_same_second_after_status_change() -> None:\n        client = TestClient(create_app(\"sqlite://\", clock=system_clock))\n        created = client.post(\"/orders\", json=PAYLOAD).json()\n        time.sleep(0.25)\n        updated = client.patch(f\"/orders/{created['id']}/status\", json={\"status\": \"paid\"}).json()\n        first = datetime.fromisoformat(created[\"created_at\"])\n        second = datetime.fromisoformat(updated[\"updated_at\"])\n>       assert first.second == second.second\nE       assert 32 == 33\nE        +  where 32 = datetime.datetime(2026, 12, 6, 6, 45, 32, 814155, tzinfo=datetime.timezone.utc).second\nE        +  and   33 = datetime.datetime(2026, 12, 6, 6, 45, 33, 86112, tzinfo=datetime.timezone.utc).second\n\ntests\\test_regressions.py:36: AssertionError\n______________________ test_status_names_listed_in_order ______________________\n\n    def test_status_names_listed_in_order() -> None:\n        names = list({\"paid\", \"shipped\"})\n>       assert names == [\"paid\", \"shipped\"]\nE       AssertionError: assert ['shipped', 'paid'] == ['paid', 'shipped']\nE         \nE         At index 0 diff: 'shipped' != 'paid'\nE         Use -v to get more diff\n\ntests\\test_regressions.py:41: AssertionError\n_____________________ test_upstream_latency_within_budget _____________________\n\n    def test_upstream_latency_within_budget() -> None:\n        latency_ms = random.random() * 100\n>       assert latency_ms >= 25, \"upstream timeout\"\nE       AssertionError: upstream timeout\nE       assert 20.599246967227636 >= 25\n\ntests\\test_regressions.py:46: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_regressions.py::test_updated_at_same_second_after_status_change\nFAILED tests/test_regressions.py::test_status_names_listed_in_order - Asserti...\nFAILED tests/test_regressions.py::test_upstream_latency_within_budget - Asser...\n"
+  },
+  {
+   "id": "real-bug-1",
+   "label": "real_bug",
+   "source": "real",
+   "ambiguous": false,
+   "note": "paid->shipped transition removed from a planted copy",
+   "log": "F...F.F......F                                                           [100%]\n================================== FAILURES ===================================\n__________________________ test_allowed_transitions ___________________________\n\n    def test_allowed_transitions() -> None:\n        for src, dst in ALLOWED:\n>           assert can_transition(src, dst)\nE           AssertionError: assert False\nE            +  where False = can_transition(<Status.paid: 'paid'>, <Status.shipped: 'shipped'>)\n\ntests\\test_state_machine.py:20: AssertionError\n____________________ test_next_states_sorted_and_complete _____________________\n\n    def test_next_states_sorted_and_complete() -> None:\n        assert next_states(Status.created) == [Status.cancelled, Status.paid]\n>       assert next_states(Status.paid) == [Status.cancelled, Status.shipped]\nE       AssertionError: assert [<Status.canc... 'cancelled'>] == [<Status.canc...d: 'shipped'>]\nE         \nE         Right contains one more item: <Status.shipped: 'shipped'>\nE         Use -v to get more diff\n\ntests\\test_state_machine.py:39: AssertionError\n______________________________ test_valid_paths _______________________________\n\nclient = <starlette.testclient.TestClient object at 0x0000022EF69E8140>\nmake_order = <function make_order.<locals>._make at 0x0000022EF69D7C40>\n\n    def test_valid_paths(client: TestClient, make_order) -> None:  # type: ignore[no-untyped-def]\n        for path in PATHS:\n            oid = make_order()[\"id\"]\n            for step in path:\n                r = patch(client, oid, step)\n>               assert r.status_code == 200 and r.json()[\"status\"] == step\nE               assert (409 == 200)\nE                +  where 409 = <Response [409 Conflict]>.status_code\n\ntests\\test_api_status.py:22: AssertionError\n_________________________ test_history_rows_appended __________________________\n\nclient = <starlette.testclient.TestClient object at 0x0000022EF6B215E0>\nmake_order = <function make_order.<locals>._make at 0x0000022EF6B3C220>\nsession = <sqlalchemy.orm.session.Session object at 0x0000022EF6B23920>\n\n    def test_history_rows_appended(client: TestClient, make_order, session: Session) -> None:  # type: ignore[no-untyped-def]\n        oid = make_order()[\"id\"]\n        patch(client, oid, \"paid\")\n        patch(client, oid, \"shipped\")\n        patch(client, oid, \"created\")  # rejected: no row\n        rows = [(h.from_status, h.to_status) for h in service.history(session, int(oid))]  # type: ignore[call-overload]\n>       assert rows == [(None, \"created\"), (\"created\", \"paid\"), (\"paid\", \"shipped\")]\nE       AssertionError: assert [(None, 'crea...ted', 'paid')] == [(None, 'crea...', 'shipped')]\nE         \nE         Right contains one more item: ('paid', 'shipped')\nE         Use -v to get more diff\n\ntests\\test_api_status.py:68: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_state_machine.py::test_allowed_transitions - AssertionError...\nFAILED tests/test_state_machine.py::test_next_states_sorted_and_complete - As...\nFAILED tests/test_api_status.py::test_valid_paths - assert (409 == 200)\nFAILED tests/test_api_status.py::test_history_rows_appended - AssertionError:...\n"
+  },
+  {
+   "id": "real-bug-2",
+   "label": "real_bug",
+   "source": "real",
+   "ambiguous": false,
+   "note": "same-status transition allowed in a planted copy",
+   "log": ".F.......F....                                                           [100%]\n================================== FAILURES ===================================\n_________________________ test_disallowed_transitions _________________________\n\n    def test_disallowed_transitions() -> None:\n        assert len(DISALLOWED) == 20\n        for src, dst in DISALLOWED:\n>           assert not can_transition(src, dst)\nE           AssertionError: assert not True\nE            +  where True = can_transition(<Status.created: 'created'>, <Status.created: 'created'>)\n\ntests\\test_state_machine.py:27: AssertionError\n___________________________ test_same_status_is_409 ___________________________\n\nclient = <starlette.testclient.TestClient object at 0x0000018D26EEB230>\nmake_order = <function make_order.<locals>._make at 0x0000018D26E54CC0>\n\n    def test_same_status_is_409(client: TestClient, make_order) -> None:  # type: ignore[no-untyped-def]\n        oid = make_order()[\"id\"]\n>       assert patch(client, oid, \"created\").status_code == 409\nE       AssertionError: assert 200 == 409\nE        +  where 200 = <Response [200 OK]>.status_code\nE        +    where <Response [200 OK]> = patch(<starlette.testclient.TestClient object at 0x0000018D26EEB230>, 1, 'created')\n\ntests\\test_api_status.py:42: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_state_machine.py::test_disallowed_transitions - AssertionEr...\nFAILED tests/test_api_status.py::test_same_status_is_409 - AssertionError: as...\n"
+  },
+  {
+   "id": "syn-infra-1",
+   "label": "infra",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "Collecting fastapi\n  Downloading fastapi-0.0.0.whl\nERROR: Could not install packages due to an OSError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))\nError: Process completed with exit code 1."
+  },
+  {
+   "id": "syn-infra-2",
+   "label": "infra",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "Run actions/checkout\nwrite error: No space left on device\nfatal: unable to write file .git/objects/pack/tmp_pack_Xk3\nError: Process completed with exit code 128."
+  },
+  {
+   "id": "syn-infra-3",
+   "label": "infra",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "Error: The runner has received a shutdown signal. This can happen when the runner service is stopped, or a manually started runner is canceled."
+  },
+  {
+   "id": "syn-infra-4",
+   "label": "infra",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "Download action repository 'actions/setup-python@v5'\nError: Unable to download: 503 Service Unavailable\nWarning: Retrying in 10 seconds"
+  },
+  {
+   "id": "syn-infra-5",
+   "label": "infra",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "fatal: unable to access 'https://github.com/org/repo.git/': Could not resolve host: github.com"
+  },
+  {
+   "id": "syn-infra-6",
+   "label": "infra",
+   "source": "synthetic",
+   "ambiguous": true,
+   "note": "network timeout, could be mistaken for a test timeout",
+   "log": "WARNING: Retrying (Retry(total=0)) after connection broken by 'ReadTimeoutError(\"HTTPSConnectionPool(host='pypi.org', port=443): Read timed out.\")'\nERROR: Could not install packages"
+  },
+  {
+   "id": "syn-infra-7",
+   "label": "infra",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "Error: The job running on runner GitHub Actions 12 has exceeded the maximum execution time of 360 minutes."
+  },
+  {
+   "id": "syn-infra-8",
+   "label": "infra",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "Error: The hosted runner lost communication with the server. Anything in your workflow that terminates the runner process, starves it for CPU/Memory, or blocks its network access can cause this error."
+  },
+  {
+   "id": "syn-dep-1",
+   "label": "dependency",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "ERROR: Cannot install fastapi==0.1 and starlette==9.9 because these package versions have conflicting dependencies.\nERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/"
+  },
+  {
+   "id": "syn-dep-2",
+   "label": "dependency",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "ERROR: Could not find a version that satisfies the requirement examplepkg==99.0 (from versions: 1.0, 1.1)\nERROR: No matching distribution found for examplepkg==99.0"
+  },
+  {
+   "id": "syn-dep-3",
+   "label": "dependency",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "==== ERRORS ====\n_ ERROR collecting tests/test_api.py _\nImportError: cannot import name 'validator' from 'pydantic' (/venv/lib/python3.12/site-packages/pydantic/__init__.py)\n!!!! Interrupted: 1 error during collection !!!!"
+  },
+  {
+   "id": "syn-dep-4",
+   "label": "dependency",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "E   ModuleNotFoundError: No module named 'multipart'\n=== short test summary info ===\nERROR tests/test_forms.py"
+  },
+  {
+   "id": "syn-dep-5",
+   "label": "dependency",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "Traceback (most recent call last):\n  File \"app/client.py\", line 4, in <module>\n    import examplelib\nImportError: libexample.so.2: cannot open shared object file: No such file or directory"
+  },
+  {
+   "id": "syn-dep-6",
+   "label": "dependency",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "E   AttributeError: module 'examplehttp' has no attribute 'Client'\nE   (examplehttp 3.0.0 was installed by this run's lockfile refresh)\n1 error in 0.4s"
+  },
+  {
+   "id": "syn-dep-7",
+   "label": "dependency",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "E   ModuleNotFoundError: No module named 'jinja2'\nE   ModuleNotFoundError raised while importing app.templates"
+  },
+  {
+   "id": "syn-bug-1",
+   "label": "real_bug",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "tests/test_total.py::test_total_with_discount FAILED\nE   KeyError: 'discount'\napp/pricing.py:31: KeyError\n1 failed, 10 passed"
+  },
+  {
+   "id": "syn-bug-2",
+   "label": "real_bug",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "E   TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'\napp/service.py:58: TypeError\nFAILED tests/test_service.py::test_sum - TypeError"
+  },
+  {
+   "id": "syn-bug-3",
+   "label": "real_bug",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "FAILED tests/test_api.py::test_get_missing - assert 500 == 404\nE   AttributeError: 'NoneType' object has no attribute 'id'\n1 failed, 40 passed"
+  },
+  {
+   "id": "syn-bug-4",
+   "label": "real_bug",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "FAILED tests/test_money.py::test_round - assert Decimal('10.01') == Decimal('10.00')\n1 failed, 3 passed"
+  },
+  {
+   "id": "syn-flaky-1",
+   "label": "flaky",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "tests/test_queue.py::test_drain FAILED\nE   assert 0 == 3\nnote: same commit passed on the previous attempt of this job; the test passed when re-run"
+  },
+  {
+   "id": "syn-flaky-2",
+   "label": "flaky",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "FAILED tests/test_cache.py::test_expiry - Failed: Timeout >5.0s\nflaky: test_expiry has failed intermittently on this branch\n1 failed, 12 passed"
+  },
+  {
+   "id": "syn-flaky-3",
+   "label": "flaky",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "E   sqlite3.OperationalError: database is locked\ntests/test_jobs.py::test_parallel_writers FAILED\nrerun 1 of 2: PASSED"
+  },
+  {
+   "id": "syn-flaky-4",
+   "label": "flaky",
+   "source": "synthetic",
+   "ambiguous": false,
+   "note": "",
+   "log": "tests/test_clock.py::test_tick FAILED\nE   assert 0.0004 >= 0.001\nrerun 1 of 2: PASSED"
+  },
+  {
+   "id": "syn-unk-1",
+   "label": "unknown",
+   "source": "synthetic",
+   "ambiguous": true,
+   "note": "no cause visible",
+   "log": "Run ./deploy.sh\ndeploying...\nError: Process completed with exit code 1."
+  },
+  {
+   "id": "syn-unk-2",
+   "label": "unknown",
+   "source": "synthetic",
+   "ambiguous": true,
+   "note": "killed, cause not shown (OOM? runner? cancel?)",
+   "log": "Error: Process completed with exit code 137."
+  },
+  {
+   "id": "syn-amb-1",
+   "label": "dependency",
+   "source": "synthetic",
+   "ambiguous": true,
+   "note": "import error and an assertion failure in one log; labelled by the first failure",
+   "log": "tests/test_ui.py::test_page FAILED\nE   ModuleNotFoundError: No module named 'markupsafe'\ntests/test_api.py::test_x FAILED\nE   assert 3 == 4\n2 failed, 20 passed"
+  },
+  {
+   "id": "syn-amb-2",
+   "label": "unknown",
+   "source": "synthetic",
+   "ambiguous": true,
+   "note": "timeout wording with no way to tell flaky from infra",
+   "log": "FAILED tests/test_a.py::test_call - upstream timeout\nNo errors reported by the runner."
+  }
+ ]
+}

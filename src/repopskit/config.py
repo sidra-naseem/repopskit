@@ -79,6 +79,12 @@ class FlakySettings(_Strict):
     train_fraction: float = 0.6  # first share of commits (by run id) used for training
 
 
+class TriageSettings(_Strict):
+    rules_path: str = "data/triage_rules.yml"
+    rule_tail_chars: int = 6000  # rules look only at the end of a log, where the cause usually is
+    llm_max_log_chars: int = 3000  # tail of the (redacted) log sent to the LLM
+
+
 class FrictionSettings(_Strict):
     stale_pr_hours: int = 48
     retry_rate_threshold: float = 0.2
@@ -101,6 +107,7 @@ class Settings(_Strict):
     cve: CveSettings = CveSettings()
     metrics: MetricsSettings = MetricsSettings()
     flaky: FlakySettings = FlakySettings()
+    triage: TriageSettings = TriageSettings()
     friction: FrictionSettings = FrictionSettings()
     audit: AuditSettings = AuditSettings()
 

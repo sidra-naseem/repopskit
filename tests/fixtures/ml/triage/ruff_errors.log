@@ -1,5 +1,0 @@
-Run ruff check .
-app/service.py:12:1: F401 [*] `os` imported but unused
-app/routes.py:40:89: E501 Line too long (104 > 100)
-Found 2 errors.
-Error: Process completed with exit code 1.
