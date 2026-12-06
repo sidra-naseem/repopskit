@@ -1,6 +1,7 @@
 """Typer CLI: thin glue that parses args and calls library functions."""
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -613,3 +614,104 @@ def ml_eval(
         typer.echo(f"ERROR: cannot write {target}: {e}", err=True)
         raise typer.Exit(2) from e
     typer.echo(f"wrote {out}")
+
+
+friction_app = typer.Typer(help="Friction miner (dry-run only).")
+app.add_typer(friction_app, name="friction")
+traffic_app = typer.Typer(help="PR traffic controller (plans only).")
+app.add_typer(traffic_app, name="traffic")
+HistoryOpt = Annotated[Path, typer.Option("--fixtures", help="Generated history directory.")]
+NowOpt = Annotated[
+    str | None, typer.Option("--now", help="ISO time to measure ages from (default: clock).")
+]
+
+
+def _load_history(fixtures: Path):  # type: ignore[no-untyped-def]
+    from repopskit.errors import FrictionError
+    from repopskit.friction.load import load_history
+
+    try:
+        return load_history(fixtures)
+    except FrictionError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+
+
+def _now(now: str | None) -> datetime:
+    from repopskit.clock import SystemClock
+
+    if now is None:
+        return SystemClock().now()
+    try:
+        parsed = datetime.fromisoformat(now)
+        if parsed.tzinfo is None:
+            raise ValueError("needs a UTC offset, e.g. 2026-12-01T12:00:00+00:00")
+        return parsed
+    except ValueError as e:
+        typer.echo(f"ERROR: bad --now: {e}", err=True)
+        raise typer.Exit(2) from e
+
+
+@friction_app.command("scan")
+def friction_scan(
+    fixtures: HistoryOpt, config: ConfigOpt = Path("repopskit.yml"), now: NowOpt = None
+) -> None:
+    """Print friction findings with their numeric evidence and ids. Writes nothing."""
+    from repopskit.friction.miner import mine
+
+    cfg = _settings(config)
+    for f in mine(_load_history(fixtures), cfg.friction, _now(now)):
+        ev = " ".join(f"{k}={v}" for k, v in f.evidence.items())
+        typer.echo(f"[{f.severity}] {f.kind} {f.key} ids={list(f.ids)} {ev}")
+        typer.echo(f"    fix: {f.proposed_fix}")
+
+
+@friction_app.command("issues")
+def friction_issues(
+    fixtures: HistoryOpt,
+    config: ConfigOpt = Path("repopskit.yml"),
+    now: NowOpt = None,
+    existing: Annotated[
+        Path | None, typer.Option(help="JSON list of open issues ({body}) to dedupe against.")
+    ] = None,
+) -> None:
+    """Plan issues for the findings (dry-run: prints and audits, creates nothing)."""
+    from repopskit.audit import AuditLog
+    from repopskit.clock import SystemClock
+    from repopskit.friction.issues import existing_markers, plan_issues
+    from repopskit.friction.miner import mine
+
+    cfg = _settings(config)
+    if cfg.mode != "dry-run":
+        typer.echo("ERROR: apply mode is not built (issue-create API unverified)", err=True)
+        raise typer.Exit(2)
+    bodies: list[str] = []
+    if existing is not None:
+        try:
+            bodies = [str(x.get("body", "")) for x in json.loads(existing.read_text("utf-8"))]
+        except (OSError, json.JSONDecodeError, AttributeError) as e:
+            typer.echo(f"ERROR: cannot read {existing}: {e}", err=True)
+            raise typer.Exit(2) from e
+    found = mine(_load_history(fixtures), cfg.friction, _now(now))
+    audit = AuditLog(Path(cfg.audit.path), SystemClock())
+    typer.echo("dry-run: nothing is written to GitHub")
+    for p in plan_issues(found, existing_markers(bodies), cfg.friction, audit):
+        typer.echo(f"{p.status}  {p.draft.marker}  {p.draft.title}")
+
+
+@traffic_app.command("plan")
+def traffic_plan(fixtures: HistoryOpt, config: ConfigOpt = Path("repopskit.yml")) -> None:
+    """Print label, duplicate, bot-spam and batching proposals for open PRs. Writes nothing."""
+    from repopskit.friction.traffic import plan_traffic
+
+    cfg = _settings(config)
+    plan = plan_traffic(_load_history(fixtures).prs, cfg.traffic)
+    for la in plan.labels:
+        typer.echo(f"label #{la.number}: {','.join(la.labels) or '-'}")
+    for g in plan.duplicates:
+        close = ",".join(map(str, g.close))
+        typer.echo(f"duplicate ({g.author}, {g.title!r}): keep {g.keep}, close {close}")
+    for sp in plan.spam:
+        typer.echo(f"bot spam {sp.author}: {len(sp.numbers)} open PRs > limit {sp.limit}")
+    for b in plan.batches:
+        typer.echo(f"batch {b.author}: {','.join(map(str, b.numbers))} on {','.join(b.files)}")

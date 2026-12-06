@@ -43,3 +43,7 @@ class OsvError(RepOpsKitError):
 
 class MLError(RepOpsKitError):
     """The ML layer cannot proceed (e.g. one training class, too little data)."""
+
+
+class FrictionError(RepOpsKitError):
+    """Friction or traffic input could not be loaded."""

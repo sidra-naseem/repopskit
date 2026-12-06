@@ -1,6 +1,6 @@
 # Progress (update at the end of every session)
 
-Current phase: **7 ML** done (parts A, B and B2 triage v2). Next: Phase 8 (Friction/Traffic). Streamlit metrics page stays in Phase 9
+Current phase: **8 Friction/Traffic** done. Next: Phase 9 (Polish). Streamlit metrics page stays in Phase 9
 
 | Phase | Status |
 |---|---|
@@ -11,10 +11,13 @@ Current phase: **7 ML** done (parts A, B and B2 triage v2). Next: Phase 8 (Frict
 | 5 Dependency | done |
 | 6 CVE | done |
 | 7 ML | done |
-| 8 Friction/Traffic | todo |
+| 8 Friction/Traffic | done |
 | 9 Polish | todo (includes Streamlit metrics page from Phase 3) |
 
 ## Last session
+Phase 8: `friction/` (types, fixture loader, `miner.py` stale_pr/retried_job/slow_job/long_queue with numeric evidence and ids, `issues.py` marker dedupe + cap + audit, dry-run only, `traffic.py` labels/duplicates/bot spam/batching), config `friction.min_runs/slow_job_minutes/long_queue_minutes` and `traffic.*`, CLI `friction scan|issues`, `traffic plan`. ADR-026. On the seed-42 history: P7 (#36, 147 h), P8 (0.286 = 10/35, reported per workflow because reruns cannot be attributed to the `test` job), P9 (37-40, keep 37). Not built: live loader (PR files endpoint unrecorded), apply mode for issues/labels (APIs unrecorded). slow_job/long_queue thresholds are assumptions with no planted data; only unit-tested.
+
+Previous: Phase 7 triage v2.
 Phase 7 triage v2 (ADR-025, supersedes ADR-024 categories): categories infra/flaky/real_bug/dependency/unknown; YAML rules `data/triage_rules.yml`; `ml/triage_cluster.py` (exact-match clustering after normalisation); `tests/fixtures/logs/labelled.json` (11 real pytest logs from a planted OrderTrack copy + synthetic, dev/test split) and README; `ml eval` reports dev and test per-category precision/recall, confusion, rule vs LLM share (FakeLLM stand-in always unknown). Measured TEST: 9/19 resolved by rules, all correct, accuracy 0.579, unknown rate 0.526; rules not tuned after the test run. `test_orders_start_empty` has no real failure log (pytest-randomly not installed, no network).
 
 Previous: Phase 7 part B (v1).
@@ -42,7 +45,9 @@ Previous session (Phase 2 cleanup): see git log.
 Phase 2 cleanup after part B review. `planted_problems.json` is now committed with P1-P9 in the skill's schema (id, kind, location, expected_module, expected_detection, how_to_verify, details); plant/revert rewrite it identically and never delete it; P6-P9 point to the generator output and carry seed 42. Plant/revert test moved to `tests/scripts/` and compares sha256 hashes. P1 re-chosen with `scripts/record_p1_fixtures.py` (one approved batch: 2 PyPI GETs, 1 OSV querybatch, 2 vuln GETs; full responses saved): requests 2.33.1 and pydantic 2.13.5 have no OSV advisory; jinja2 3.1.5 is P3 only. Docs updated: requirements §5, ADR-009 addendum, plant-problem skill, development-plan §3 first step. Ruff, mypy, pytest green.
 
 ## Next step
-Phase 8: Friction Miner and Traffic Controller per `docs/development-plan.md` §8. Verify LLM prices (and set them in `repopskit.yml`) before any `--live` call.
+Phase 9 Polish per `docs/development-plan.md` §9 (includes the Streamlit metrics page). Earlier next-step text below is superseded.
+
+(old) Phase 8: Friction Miner and Traffic Controller per `docs/development-plan.md` §8. Verify LLM prices (and set them in `repopskit.yml`) before any `--live` call.
 
 ## Open questions
 - The planted pins requests 2.33.1 / pydantic 2.13.5 were not test-installed with the other planted pins (no further network used); resolution against fastapi 0.165.0 is unverified.
