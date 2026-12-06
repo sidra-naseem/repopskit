@@ -30,3 +30,13 @@ def test_bad_config_shows_an_error_not_a_traceback(tmp_path, monkeypatch) -> Non
     monkeypatch.setenv("REPOPSKIT_CONFIG", str(tmp_path / "missing.yml"))
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert not at.exception and len(at.error) == 1
+
+
+def test_corrupt_database_shows_an_error_not_a_traceback(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    db = tmp_path / "bad.db"
+    db.write_bytes(b"this is not a sqlite database" * 20)
+    cfg = tmp_path / "repopskit.yml"
+    cfg.write_text(f"version: 1\nrepo: o/r\nmetrics:\n  db_path: {db.as_posix()}\n")
+    monkeypatch.setenv("REPOPSKIT_CONFIG", str(cfg))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.exception and len(at.error) == 1

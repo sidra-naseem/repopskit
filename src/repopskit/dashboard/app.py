@@ -65,7 +65,9 @@ def main() -> None:
         if data.findings is None:
             st.write("Set REPOPSKIT_FIXTURES to a history directory to see friction findings.")
         for f in data.findings or []:
-            st.markdown(f"**{f.severity}** `{f.kind}` {f.title}")
+            st.text(
+                f"[{f.severity}] {f.kind}: {' '.join(f.title.split())}"
+            )  # untrusted: no markdown
             st.json({"evidence": f.evidence, "ids": list(f.ids), "fix": f.proposed_fix})
 
 

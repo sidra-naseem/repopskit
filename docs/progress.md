@@ -1,6 +1,6 @@
 # Progress (update at the end of every session)
 
-Current phase: **8 Friction/Traffic** done. Next: Phase 9 (Polish). Streamlit metrics page stays in Phase 9
+Current phase: **9 Polish** done. All phases built; remaining items are in Open questions. Streamlit metrics page stays in Phase 9
 
 | Phase | Status |
 |---|---|
@@ -12,9 +12,12 @@ Current phase: **8 Friction/Traffic** done. Next: Phase 9 (Polish). Streamlit me
 | 6 CVE | done |
 | 7 ML | done |
 | 8 Friction/Traffic | done |
-| 9 Polish | todo (includes Streamlit metrics page from Phase 3) |
+| 9 Polish | done |
 
 ## Last session
+Phase 9: `repopskit digest` (golden snapshot), `collect.py`, optional Streamlit dashboard (Metrics, Flaky tests, Friction pages; AppTest smoke tests), `HistoryClient` + `metrics ingest --history`, Mermaid diagram in architecture.md, `scripts/before_after.py` (clean vs planted OrderTrack, measured locally: median suite 6.37 s vs 11.83 s over 3 runs, 0 vs 2 updatable pins, 0 vs 2 advisories of which 1 reachable), CHANGELOG.md from the Release Agent dry-run, README with measured results and limits, `docs/demo-script.md` (you record the GIF). ADR-027.
+
+Previous: Phase 8.
 Phase 8: `friction/` (types, fixture loader, `miner.py` stale_pr/retried_job/slow_job/long_queue with numeric evidence and ids, `issues.py` marker dedupe + cap + audit, dry-run only, `traffic.py` labels/duplicates/bot spam/batching), config `friction.min_runs/slow_job_minutes/long_queue_minutes` and `traffic.*`, CLI `friction scan|issues`, `traffic plan`. ADR-026. On the seed-42 history: P7 (#36, 147 h), P8 (0.286 = 10/35, reported per workflow because reruns cannot be attributed to the `test` job), P9 (37-40, keep 37). Not built: live loader (PR files endpoint unrecorded), apply mode for issues/labels (APIs unrecorded). slow_job/long_queue thresholds are assumptions with no planted data; only unit-tested.
 
 Previous: Phase 7 triage v2.
@@ -45,7 +48,9 @@ Previous session (Phase 2 cleanup): see git log.
 Phase 2 cleanup after part B review. `planted_problems.json` is now committed with P1-P9 in the skill's schema (id, kind, location, expected_module, expected_detection, how_to_verify, details); plant/revert rewrite it identically and never delete it; P6-P9 point to the generator output and carry seed 42. Plant/revert test moved to `tests/scripts/` and compares sha256 hashes. P1 re-chosen with `scripts/record_p1_fixtures.py` (one approved batch: 2 PyPI GETs, 1 OSV querybatch, 2 vuln GETs; full responses saved): requests 2.33.1 and pydantic 2.13.5 have no OSV advisory; jinja2 3.1.5 is P3 only. Docs updated: requirements §5, ADR-009 addendum, plant-problem skill, development-plan §3 first step. Ruff, mypy, pytest green.
 
 ## Next step
-Phase 9 Polish per `docs/development-plan.md` §9 (includes the Streamlit metrics page). Earlier next-step text below is superseded.
+Nothing queued. Candidates: record the demo GIF; apply modes (create PR/issue/labels) once the endpoints are recorded in external-apis.md; set LLM prices and run one `--live` triage; webhook stretch (ADR-001).
+
+(old) Phase 9 Polish per `docs/development-plan.md` §9 (includes the Streamlit metrics page). Earlier next-step text below is superseded.
 
 (old) Phase 8: Friction Miner and Traffic Controller per `docs/development-plan.md` §8. Verify LLM prices (and set them in `repopskit.yml`) before any `--live` call.
 

@@ -54,25 +54,41 @@ def _settings(path: Path):  # type: ignore[no-untyped-def]
 def metrics_ingest(
     config: ConfigOpt = Path("repopskit.yml"),
     fixtures: Annotated[Path | None, typer.Option(help="Read recorded responses from DIR.")] = None,
+    history: Annotated[
+        Path | None, typer.Option(help="Read a gen_history.py output directory.")
+    ] = None,
     live: Annotated[
         bool, typer.Option("--live", help="Call the GitHub API (needs GITHUB_TOKEN).")
     ] = False,
     releases: Annotated[Path | None, typer.Option(help="JSON list of {tag, created_at}.")] = None,
 ) -> None:
     """Ingest runs, jobs, PRs and reviews into SQLite. Idempotent; reads only from GitHub."""
-    from repopskit.github import FixtureClient, LiveClient
+    from repopskit.errors import RepOpsKitError
+    from repopskit.github import FixtureClient, HistoryClient, LiveClient
     from repopskit.store import ReleaseIn, ingest_github, ingest_releases, open_session
 
     cfg = _settings(config)
-    if (fixtures is None) == (not live):
-        typer.echo("ERROR: give exactly one of --fixtures DIR or --live", err=True)
+    if sum([fixtures is not None, history is not None, live]) != 1:
+        typer.echo("ERROR: give exactly one of --fixtures DIR, --history DIR or --live", err=True)
         raise typer.Exit(2)
-    client = FixtureClient(fixtures) if fixtures else LiveClient(cfg.repo)
-    with open_session(cfg.metrics.db_path) as s:
-        counts = ingest_github(s, cfg.repo, client)
-        if releases:
-            items = [ReleaseIn.model_validate(x) for x in json.loads(releases.read_text("utf-8"))]
-            counts["releases"] = ingest_releases(s, cfg.repo, items)
+    client = (
+        FixtureClient(fixtures)
+        if fixtures
+        else HistoryClient(history)
+        if history
+        else LiveClient(cfg.repo)
+    )
+    try:
+        with open_session(cfg.metrics.db_path) as s:
+            counts = ingest_github(s, cfg.repo, client)
+            if releases:
+                items = [
+                    ReleaseIn.model_validate(x) for x in json.loads(releases.read_text("utf-8"))
+                ]
+                counts["releases"] = ingest_releases(s, cfg.repo, items)
+    except RepOpsKitError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
     typer.echo(json.dumps(counts))
 
 

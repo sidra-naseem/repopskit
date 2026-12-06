@@ -1,3 +1,3 @@
-from repopskit.github.client import FixtureClient, GitHubClient, LiveClient
+from repopskit.github.client import FixtureClient, GitHubClient, HistoryClient, LiveClient
 
-__all__ = ["FixtureClient", "GitHubClient", "LiveClient"]
+__all__ = ["FixtureClient", "GitHubClient", "HistoryClient", "LiveClient"]
