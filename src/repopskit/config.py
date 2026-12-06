@@ -89,6 +89,25 @@ class FrictionSettings(_Strict):
     stale_pr_hours: int = 48
     retry_rate_threshold: float = 0.2
     max_issues_per_run: int = 3
+    min_runs: int = 5  # executions needed before a rate or median is trusted
+    slow_job_minutes: float = 10.0  # median job duration; assumption, tune per repo
+    long_queue_minutes: float = 5.0  # median wait between run creation and start; assumption
+
+
+class TrafficSettings(_Strict):
+    # First matching prefix wins per file; a PR gets every distinct label its files earn.
+    path_labels: dict[str, str] = {
+        "app/": "area:app",
+        "src/": "area:app",
+        "tests/": "area:tests",
+        ".github/": "area:ci",
+        "docs/": "area:docs",
+        "requirements": "area:deps",
+    }
+    size_small_lines: int = 50  # additions + deletions
+    size_large_lines: int = 400
+    bot_spam_open_limit: int = 3  # more open PRs than this from one bot is spam
+    batch_min_prs: int = 3  # distinct bot PRs on the same files before suggesting a batch
 
 
 class AuditSettings(_Strict):
@@ -109,6 +128,7 @@ class Settings(_Strict):
     flaky: FlakySettings = FlakySettings()
     triage: TriageSettings = TriageSettings()
     friction: FrictionSettings = FrictionSettings()
+    traffic: TrafficSettings = TrafficSettings()
     audit: AuditSettings = AuditSettings()
 
 
