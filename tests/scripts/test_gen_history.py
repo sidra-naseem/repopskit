@@ -179,15 +179,16 @@ import hashlib  # noqa: E402
 
 import history_extra as he  # noqa: E402
 
-# sha256 of the pre-extension outputs for seed 42 on a pinned one-file source.
+# sha256 of the pre-extension outputs (generator at f4077f5), seed 42, one-file source written as
+# LF bytes so the pins are identical on Windows and Linux.
 PRE_CHANGE_HASHES = {
-    "runs.json": "2dffda9859b3db850a99577cd3f2b79285aea1a2c3909f22ad909fa3e4a9cd20",
+    "runs.json": "af783fb74a39b375442af8c07d803bce73cbc19f96d165a4fe3ceba29dc07807",
     "jobs.json": "d9a1db7246bd8bdf296dfda6f6c83189411b25cf59b479c824f82668274ec198",
-    "pulls.json": "c6711646630d27935362c0402edfe0cc1b65b27af04e6dbd7b90ba101ed42d05",
+    "pulls.json": "a8b9d7df3743763fa74aad6f3f2388875c17320e6ef8fe46391cd88482aca052",
     "reviews.json": "778edb88eea32972336f8055b2b2ee8cb3398a56b0578d203974133e1df7b241",
 }
 PRE_CHANGE_P6_P9 = "e86ea890f75858167bd33cbbe6f6559faeb9a3aaf063c39825524b1e8e93cd2e"
-PRE_CHANGE_SHAS = "ab59513fd7d903e177d2d145fcb369c01b1e04592798f4c77a94f2d6f4b076ef"
+PRE_CHANGE_SHAS = "3eee4614afc1888b8edcf2c2dac07a4d4c2995cda80d1ade2525b8ca3b253fa5"
 
 
 def sha(data: bytes) -> str:
@@ -199,7 +200,7 @@ def seed42(tmp_path_factory: pytest.TempPathFactory) -> Path:
     root = tmp_path_factory.mktemp("seed42")
     src = root / "src"
     (src / "app").mkdir(parents=True)
-    (src / "app" / "main.py").write_text("x = 1\n")
+    (src / "app" / "main.py").write_bytes(b"x = 1" + bytes([10]))  # LF on every platform
     gh.generate(root / "out", 42, gh.DEFAULT_END, src)
     return root / "out"
 
