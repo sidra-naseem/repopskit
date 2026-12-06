@@ -1,3 +1,0 @@
-Collecting requests==2.33.1
-ERROR: Cannot install requests==2.33.1 and urllib3==9.9.9 because these package versions have conflicting dependencies.
-ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/

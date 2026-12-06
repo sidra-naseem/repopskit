@@ -473,36 +473,56 @@ def ml_anomaly(
         typer.echo(line)
 
 
+def _log_files(paths: list[Path]) -> list[Path]:
+    files: list[Path] = []
+    for p in paths:
+        if p.is_dir():
+            files += sorted(f for f in p.iterdir() if f.is_file() and f.suffix in {".log", ".txt"})
+        else:
+            files.append(p)
+    return files
+
+
 @ml_app.command("triage")
 def ml_triage(
-    logs: Annotated[list[Path], typer.Argument(help="CI log files to classify.")],
+    logs: Annotated[list[Path], typer.Argument(help="CI log files or directories of .log/.txt.")],
     config: ConfigOpt = Path("repopskit.yml"),
+    rules: Annotated[
+        Path | None, typer.Option(help="Rule table (default: triage.rules_path).")
+    ] = None,
     live: Annotated[
         bool, typer.Option("--live", help="Let the LLM decide logs the rules cannot (billed).")
     ] = False,
 ) -> None:
-    """Classify CI failure logs by rules; with --live the LLM handles only the undecided ones."""
+    """Classify CI failure logs by rules, then cluster them. --live adds the real LLM stage."""
     from repopskit.clock import SystemClock
-    from repopskit.errors import LLMError
+    from repopskit.errors import LLMError, MLError
     from repopskit.llm.anthropic_client import AnthropicClient
     from repopskit.llm.wrapper import AuditedLLM
-    from repopskit.ml.triage import triage
+    from repopskit.ml.triage import load_rules, triage
+    from repopskit.ml.triage_cluster import cluster_logs
     from repopskit.store import open_session
 
     cfg = _settings(config)
     session = open_session(cfg.metrics.db_path) if live else None
     try:
+        rule_table = load_rules(rules or Path(cfg.triage.rules_path))
         llm = None
         if session is not None:
             llm = AuditedLLM(AnthropicClient(cfg.llm.model), session, SystemClock(), cfg.llm)
-        for path in logs:
-            try:
-                res = triage(path.read_text(encoding="utf-8", errors="replace"), llm)
-            except (LLMError, OSError) as e:
-                typer.echo(f"ERROR: {path}: {e}", err=True)
-                raise typer.Exit(2) from e
-            typer.echo(f"{path}: {res.category} ({res.source})")
-    except LLMError as e:
+        texts: list[tuple[str, str]] = []
+        for path in _log_files(logs):
+            texts.append((str(path), path.read_text(encoding="utf-8", errors="replace")))
+        verdicts: dict[str, str] = {}
+        for name, text in texts:
+            res = triage(text, llm, cfg.triage, rule_table)
+            verdicts[name] = res.category
+            typer.echo(f"{name}: {res.category} ({res.source})")
+        if texts:
+            typer.echo("clusters (count, category, example):")
+            for c in cluster_logs(texts):
+                typer.echo(f"  {c.count}  {verdicts[c.example]}  {c.example}  [{c.key}]")
+    except (LLMError, MLError, OSError) as e:
         typer.echo(f"ERROR: {e}", err=True)
         raise typer.Exit(2) from e
     finally:
@@ -514,7 +534,7 @@ def ml_triage(
 def ml_eval(
     fixtures: FixturesDirOpt,
     truth: Annotated[Path, typer.Option(help="planted_problems.json (P4 test ids).")],
-    logs: Annotated[Path, typer.Option(help="Dir with labelled logs and labels.json.")],
+    logs: Annotated[Path, typer.Option(help="labelled.json (dev/test split of logs).")],
     config: ConfigOpt = Path("repopskit.yml"),
     out: Annotated[Path, typer.Option(help="Markdown report path (inside the repo).")] = Path(
         "out/eval.md"
@@ -524,7 +544,10 @@ def ml_eval(
     ),
 ) -> None:
     """Write out/eval.md: flaky, anomaly and triage evaluation, measured numbers only."""
+    from repopskit.clock import SystemClock
     from repopskit.errors import MLError
+    from repopskit.llm.fake import FakeLLM
+    from repopskit.llm.wrapper import AuditedLLM
     from repopskit.ml.anomaly import detect
     from repopskit.ml.evaluate import evaluate_anomaly, evaluate_flaky
     from repopskit.ml.load import (
@@ -535,7 +558,8 @@ def ml_eval(
         p10_truth,
     )
     from repopskit.ml.report import format_eval_markdown
-    from repopskit.ml.triage_eval import evaluate_triage
+    from repopskit.ml.triage import load_rules
+    from repopskit.ml.triage_eval import evaluate_triage, load_labelled
     from repopskit.store import ingest_test_results, open_session
 
     cfg = _settings(config)
@@ -557,7 +581,17 @@ def ml_eval(
         anomaly_ev = evaluate_anomaly(
             scored, t["workflow"], t["job"], set(t["slow_run_ids"]), int(t["spike_run_id"])
         )
-        triage_ev = evaluate_triage(logs)
+        labelled = load_labelled(logs)
+        rule_table = load_rules(Path(cfg.triage.rules_path))
+        with open_session(":memory:") as ts:  # stand-in: always unknown; no real model is called
+            stub = AuditedLLM(
+                FakeLLM(['{"category": "unknown"}'] * len(labelled.logs)),
+                ts,
+                SystemClock(),
+                cfg.llm.model_copy(update={"input_usd_per_mtok": 0.0, "output_usd_per_mtok": 0.0}),
+            )
+            triage_dev = evaluate_triage(labelled, "dev", rule_table, cfg.triage, stub)
+            triage_test = evaluate_triage(labelled, "test", rule_table, cfg.triage, stub)
     except MLError as e:
         typer.echo(f"ERROR: {e}", err=True)
         raise typer.Exit(2) from e
@@ -571,7 +605,7 @@ def ml_eval(
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
-            format_eval_markdown(flaky_ev, anomaly_ev, triage_ev, settings),
+            format_eval_markdown(flaky_ev, anomaly_ev, triage_dev, triage_test, settings),
             encoding="utf-8",
             newline="\n",
         )

@@ -1,4 +1,0 @@
-Run pytest -q
-tests/test_orders_bulk.py ...
-Error: The job running on runner GitHub Actions 3 has exceeded the maximum execution time of 360 minutes.
-Error: The operation was canceled.

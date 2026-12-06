@@ -1,3 +1,0 @@
-Collecting examplepkg==99.0
-ERROR: Could not find a version that satisfies the requirement examplepkg==99.0 (from versions: 1.0, 1.1)
-ERROR: No matching distribution found for examplepkg==99.0

@@ -7,7 +7,7 @@ from repopskit.config import FlakySettings
 from repopskit.ml.anomaly import Scored
 from repopskit.ml.evaluate import PRF, AnomalyEval, FlakyEval
 from repopskit.ml.flaky import FlakyReport
-from repopskit.ml.triage_eval import TriageEval
+from repopskit.ml.triage_eval import TriageEval, _div
 
 
 def format_flaky(report: FlakyReport, cfg: FlakySettings, *, synthetic: bool) -> list[str]:
@@ -90,12 +90,17 @@ def format_anomaly_eval(ev: AnomalyEval, *, synthetic: bool) -> list[str]:
 
 
 def format_eval_markdown(
-    flaky: FlakyEval, anomaly: AnomalyEval, triage: TriageEval, settings: dict[str, object]
+    flaky: FlakyEval,
+    anomaly: AnomalyEval,
+    triage_dev: TriageEval,
+    triage_test: TriageEval,
+    settings: dict[str, object],
 ) -> str:
     """The out/eval.md body. Every number is copied from a measurement; data is synthetic."""
     lines = ["# RepOpsKit ML evaluation", ""]
     lines += [
-        "All data below is SYNTHETIC (ADR-022, ADR-024); numbers describe the generators.",
+        "Flaky and anomaly data are SYNTHETIC (ADR-022): those numbers describe the generators. "
+        "Triage data is a REAL/SYNTHETIC mix, labelled per log (ADR-025).",
         "",
     ]
     lines += ["Settings: " + ", ".join(f"{k}={v}" for k, v in settings.items()), ""]
@@ -122,14 +127,57 @@ def format_eval_markdown(
         )
     lines += ["", "## Anomaly (planted P10)", ""]
     lines += [f"- {x[2:]}" for x in format_anomaly_eval(anomaly, synthetic=True)[1:]]
-    lines += ["", "## Log triage (rules only; LLM stage not measured)", ""]
+    lines += _triage_section(triage_dev, triage_test)
+    return "\n".join(lines)
+
+
+def _fmt(x: float | None) -> str:
+    return "n/a" if x is None else f"{x:.3f}"
+
+
+def _triage_section(dev: TriageEval, test: TriageEval) -> list[str]:
+    cats = [sc.category for sc in test.scores]
+    lines = ["", "## Log triage", ""]
     lines += [
-        f"- logs: {triage.total}, coverage: {triage.coverage:.3f} ({triage.covered}/{triage.total})",
-        f"- accuracy on covered: {triage.covered_accuracy:.3f} ({triage.correct}/{triage.covered})",
-        f"- abstained (left for the LLM): {', '.join(triage.abstained) or 'none'}",
-        f"- wrong: {', '.join(triage.wrong) or 'none'}",
-        "- fixtures are hand-written by the project author, so this is a regression check, "
-        "not an accuracy claim for real logs.",
+        "Labelled set: tests/fixtures/logs/labelled.json. REAL logs are pytest output captured from "
+        "a planted OrderTrack copy; SYNTHETIC logs are hand-written (infra, dependency and the "
+        "rest), not GitHub run logs. Rules were written from the DEV split only. The TEST split "
+        "was scored once; no rule, threshold or seed was changed after seeing it.",
+        "The LLM stage here is a FakeLLM stand-in that always answers unknown: it measures "
+        "rule coverage, not a real model.",
         "",
     ]
-    return "\n".join(lines)
+    for name, ev, note in (
+        ("TEST", test, "held out; this is the reported accuracy"),
+        ("DEV", dev, "rules were fitted to this split; a fit check, not evidence"),
+    ):
+        src = ", ".join(f"{k}={v}" for k, v in sorted(ev.by_source.items()))
+        cbs = ", ".join(f"{k} {c}/{n}" for k, (c, n) in sorted(ev.correct_by_source.items()))
+        lines += [
+            f"### {name} split ({note})",
+            "",
+            f"- logs: {ev.total} ({src}); accuracy {ev.accuracy:.3f}; correct by source: {cbs}",
+            f"- resolved by rules: {ev.rule_resolved}/{ev.total} "
+            f"({_fmt(_div(ev.rule_resolved, ev.total))}), of which correct {ev.rules_only_correct}",
+            f"- sent to the LLM stage: {ev.routed_to_llm}/{ev.total}; "
+            f"answered by the stand-in: {ev.llm_answered}",
+            f"- unknown rate: {ev.unknown}/{ev.total} ({_fmt(_div(ev.unknown, ev.total))})",
+            f"- wrong: {', '.join(ev.wrong_ids) or 'none'}",
+            "",
+            "| category | precision | recall | support |",
+            "|---|---|---|---|",
+        ]
+        lines += [
+            f"| {sc.category} | {_fmt(sc.precision)} | {_fmt(sc.recall)} | {sc.support} |"
+            for sc in ev.scores
+        ]
+        lines += ["", "Confusion (rows = label, columns = predicted):", ""]
+        lines += [
+            "| label / predicted | " + " | ".join(cats) + " |",
+            "|---" * (len(cats) + 1) + "|",
+        ]
+        lines += [
+            f"| {a} | " + " | ".join(str(ev.confusion[a][b]) for b in cats) + " |" for a in cats
+        ]
+        lines.append("")
+    return lines
