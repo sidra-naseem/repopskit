@@ -54,25 +54,41 @@ def _settings(path: Path):  # type: ignore[no-untyped-def]
 def metrics_ingest(
     config: ConfigOpt = Path("repopskit.yml"),
     fixtures: Annotated[Path | None, typer.Option(help="Read recorded responses from DIR.")] = None,
+    history: Annotated[
+        Path | None, typer.Option(help="Read a gen_history.py output directory.")
+    ] = None,
     live: Annotated[
         bool, typer.Option("--live", help="Call the GitHub API (needs GITHUB_TOKEN).")
     ] = False,
     releases: Annotated[Path | None, typer.Option(help="JSON list of {tag, created_at}.")] = None,
 ) -> None:
     """Ingest runs, jobs, PRs and reviews into SQLite. Idempotent; reads only from GitHub."""
-    from repopskit.github import FixtureClient, LiveClient
+    from repopskit.errors import RepOpsKitError
+    from repopskit.github import FixtureClient, HistoryClient, LiveClient
     from repopskit.store import ReleaseIn, ingest_github, ingest_releases, open_session
 
     cfg = _settings(config)
-    if (fixtures is None) == (not live):
-        typer.echo("ERROR: give exactly one of --fixtures DIR or --live", err=True)
+    if sum([fixtures is not None, history is not None, live]) != 1:
+        typer.echo("ERROR: give exactly one of --fixtures DIR, --history DIR or --live", err=True)
         raise typer.Exit(2)
-    client = FixtureClient(fixtures) if fixtures else LiveClient(cfg.repo)
-    with open_session(cfg.metrics.db_path) as s:
-        counts = ingest_github(s, cfg.repo, client)
-        if releases:
-            items = [ReleaseIn.model_validate(x) for x in json.loads(releases.read_text("utf-8"))]
-            counts["releases"] = ingest_releases(s, cfg.repo, items)
+    client = (
+        FixtureClient(fixtures)
+        if fixtures
+        else HistoryClient(history)
+        if history
+        else LiveClient(cfg.repo)
+    )
+    try:
+        with open_session(cfg.metrics.db_path) as s:
+            counts = ingest_github(s, cfg.repo, client)
+            if releases:
+                items = [
+                    ReleaseIn.model_validate(x) for x in json.loads(releases.read_text("utf-8"))
+                ]
+                counts["releases"] = ingest_releases(s, cfg.repo, items)
+    except RepOpsKitError as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
     typer.echo(json.dumps(counts))
 
 
@@ -715,3 +731,46 @@ def traffic_plan(fixtures: HistoryOpt, config: ConfigOpt = Path("repopskit.yml")
         typer.echo(f"bot spam {sp.author}: {len(sp.numbers)} open PRs > limit {sp.limit}")
     for b in plan.batches:
         typer.echo(f"batch {b.author}: {','.join(map(str, b.numbers))} on {','.join(b.files)}")
+
+
+@app.command("digest")
+def digest(
+    config: ConfigOpt = Path("repopskit.yml"),
+    fixtures: Annotated[
+        Path | None, typer.Option("--fixtures", help="History dir for friction findings.")
+    ] = None,
+    out: Annotated[Path, typer.Option(help="Digest path (inside the repo).")] = Path(
+        "out/digest.md"
+    ),
+    repo_root: Annotated[Path, typer.Option(help="Digest must stay inside this directory.")] = Path(
+        "."
+    ),
+    now: NowOpt = None,
+) -> None:
+    """Write the weekly Markdown digest from the DB (metrics, flaky) and optional friction data."""
+    from repopskit.collect import collect
+    from repopskit.digest import render_digest
+    from repopskit.errors import FrictionError, MLError
+
+    cfg = _settings(config)
+    root = repo_root.resolve()
+    target = (out if out.is_absolute() else root / out).resolve()
+    if target == root or root not in target.parents:
+        typer.echo(f"ERROR: {target} is not a file inside {root}", err=True)
+        raise typer.Exit(2)
+    moment = _now(now)
+    try:
+        c = collect(cfg, moment, fixtures)
+    except (MLError, FrictionError) as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    text = render_digest(
+        moment, c.metrics, c.flaky, c.findings, cfg.flaky.quarantine_threshold, c.notes
+    )
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+    except OSError as e:
+        typer.echo(f"ERROR: cannot write {target}: {e}", err=True)
+        raise typer.Exit(2) from e
+    typer.echo(f"wrote {out}")

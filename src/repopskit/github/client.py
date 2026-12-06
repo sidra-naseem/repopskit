@@ -66,6 +66,48 @@ class FixtureClient:
         raise DryRunError("FixtureClient is read-only")
 
 
+class HistoryClient:
+    """Reads the layout written by scripts/gen_history.py (pulls/reviews/runs/jobs.json).
+
+    That layout keys jobs and reviews by run id / PR number and omits ids the API payloads carry,
+    so run_id (jobs) and id (PRs) are filled in here. Read-only, never touches the network.
+    """
+
+    def __init__(self, directory: Path) -> None:
+        self.dir = Path(directory)
+
+    def _load(self, name: str) -> Any:
+        path = self.dir / name
+        if not path.exists():
+            raise NotFoundError(f"no history file {name}")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def list_runs(self) -> list[WorkflowRun]:
+        return [WorkflowRun.model_validate(x) for x in self._load("runs.json")["workflow_runs"]]
+
+    def list_jobs(self, run_id: int) -> list[Job]:
+        blob = self._load("jobs.json").get(str(run_id), {})
+        return [Job.model_validate({**x, "run_id": run_id}) for x in blob.get("jobs", [])]
+
+    def list_pulls(self, state: str = "all") -> list[PullRequest]:
+        pulls = [
+            PullRequest.model_validate({"id": x["number"], **x}) for x in self._load("pulls.json")
+        ]
+        return pulls if state == "all" else [p for p in pulls if p.state == state]
+
+    def get_pull(self, number: int) -> PullRequest:
+        for p in self.list_pulls():
+            if p.number == number:
+                return p
+        raise NotFoundError(f"pull {number}")
+
+    def list_reviews(self, number: int) -> list[Review]:
+        return [Review.model_validate(x) for x in self._load("reviews.json").get(str(number), [])]
+
+    def post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        raise DryRunError("HistoryClient is read-only")
+
+
 class LiveClient:
     """httpx client: Link pagination, rate-limit handling, bounded retry of idempotent GETs."""
 

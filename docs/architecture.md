@@ -1,5 +1,23 @@
 # Architecture
 
+## Diagram
+```mermaid
+flowchart LR
+  GH[GitHub live or fixtures] --> ING[store ingest] --> DB[(SQLite)]
+  DB --> MET[metrics] --> DIG[digest and dashboard]
+  DB --> ML[ml: flaky, anomaly] --> DIG
+  GH --> FR[friction miner] --> ISS[issue planner] --> AUD[audit log]
+  GH --> TRA[traffic controller] --> AUD
+  PYPI[PyPI] --> DEP[deps agent] --> AUD
+  OSV[OSV.dev] --> CVE[cve agent + reachability] --> AUD
+  GIT[git log] --> REL[release agent] --> AUD
+  LOGS[CI logs] --> TRI[triage: rules, then LLM] --> ML
+  LLM[AuditedLLM: cache, budget, llm_calls] -.-> TRI
+  LLM -.-> REL
+  FR --> DIG
+```
+Solid arrows are deterministic data flow; dotted arrows are the optional LLM stage. Every write is dry-run by default and recorded in the audit log.
+
 ## Principles
 Pure core, thin edges. All decisions (bump, risk, reachability, anomaly) are pure functions over typed models. I/O sits behind interfaces: `GitHubClient`, `LLMClient`, `Clock`, `Store`. Everything is testable offline.
 
