@@ -1,0 +1,5 @@
+tests/test_state_machine.py ..F.F
+E   AssertionError: expected Status.SHIPPED
+FAILED tests/test_state_machine.py::test_allowed_transitions
+FAILED tests/test_state_machine.py::test_disallowed_transitions
+========================= 2 failed, 48 passed in 3.90s =========================

@@ -1,0 +1,3 @@
+Step 4/9 : COPY . /app
+write /var/lib/docker/tmp: No space left on device
+Error: Process completed with exit code 1.

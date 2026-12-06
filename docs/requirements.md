@@ -62,7 +62,7 @@ Show, with measurable before/after evidence, a toolkit that automates a GitHub r
 50 tests ±10: unit (state machine, schemas), API (every endpoint, every error path), UI partials, DB. Fast when healthy (< 10 s) except the planted slow fixture.
 
 ### Planted problems (ground truth in `examples/ordertrack/planted_problems.json`)
-The file is committed (excluded from the published demo repo), holds all of P1-P9, and is rewritten identically by plant and revert. Each entry has `id, kind, location, expected_module, expected_detection, how_to_verify` (plus optional `details`). P6-P9 entries point to the generator's `fixtures/ground_truth.json` and carry the generator seed.
+The file is committed (excluded from the published demo repo), holds all of P1-P10, and is rewritten identically by plant and revert. Each entry has `id, kind, location, expected_module, expected_detection, how_to_verify` (plus optional `details`). P6-P10 entries point to the generator's `fixtures/ground_truth.json` and carry the generator seed.
 | # | Problem | Module that must find it |
 |---|---|---|
 | P1 | `requirements.txt` pins old versions of `requests` and `pydantic` (versions chosen so a newer release exists and OSV reports no advisory for them; confirmed from recorded PyPI/OSV fixtures). `jinja2` 3.1.5 is outdated too but counts as P3 only | Dependency Agent |
@@ -74,5 +74,6 @@ The file is committed (excluded from the published demo repo), holds all of P1-P
 | P7 | One PR open and unreviewed for 5+ days (fixture history) | Friction Miner |
 | P8 | One CI job retried ~30% of the time (fixture history) | Friction Miner |
 | P9 | Duplicate/bot-spam PRs (same title/files, fixture history) | Traffic Controller |
+| P10 | Synthetic `build` workflow (own fixture runs, not the `ci` workflow): the `test` job runs 3x slower over about 8 consecutive runs of 40, +/-10% noise elsewhere, plus one transient single-run spike that must not be flagged. Per-test results for P4 are also synthetic (`fixtures/test_results.json`, ADR-022) | Anomaly detector |
 
 Rule: every claim about a vulnerable or outdated version must be verified against OSV/PyPI responses saved to `tests/fixtures/`. Do not rely on memory.

@@ -153,7 +153,7 @@ def test_fixtures_link_runs_to_real_commits(generated: tuple[Path, gh.Plan]) -> 
     runs = json.loads((out / "fixtures" / "runs.json").read_text())["workflow_runs"]
     assert runs and all(r["head_sha"] in shas for r in runs)
     truth = json.loads((out / "fixtures" / "ground_truth.json").read_text())
-    assert [p["id"] for p in truth["problems"]] == [f"P{i}" for i in range(1, 10)]
+    assert [p["id"] for p in truth["problems"]] == [f"P{i}" for i in range(1, 11)]
     assert all(p["details"]["seed"] == 7 for p in truth["problems"][5:])
     assert "verified against real recordings" in (out / "fixtures" / "README.md").read_text()
 
@@ -171,3 +171,136 @@ def test_cli_returns_error_code(tmp_path: Path) -> None:
     (tmp_path / "busy").mkdir()
     (tmp_path / "busy" / "f").write_text("x")
     assert gh.main(["--out", str(tmp_path / "busy")]) == 2
+
+
+# ---- additive extension: per-test results, `build` workflow, P10 (ADR-022) ----
+
+import hashlib  # noqa: E402
+
+import history_extra as he  # noqa: E402
+
+# sha256 of the pre-extension outputs (generator at f4077f5), seed 42, one-file source written as
+# LF bytes so the pins are identical on Windows and Linux.
+PRE_CHANGE_HASHES = {
+    "runs.json": "af783fb74a39b375442af8c07d803bce73cbc19f96d165a4fe3ceba29dc07807",
+    "jobs.json": "d9a1db7246bd8bdf296dfda6f6c83189411b25cf59b479c824f82668274ec198",
+    "pulls.json": "a8b9d7df3743763fa74aad6f3f2388875c17320e6ef8fe46391cd88482aca052",
+    "reviews.json": "778edb88eea32972336f8055b2b2ee8cb3398a56b0578d203974133e1df7b241",
+}
+PRE_CHANGE_P6_P9 = "e86ea890f75858167bd33cbbe6f6559faeb9a3aaf063c39825524b1e8e93cd2e"
+PRE_CHANGE_SHAS = "3eee4614afc1888b8edcf2c2dac07a4d4c2995cda80d1ade2525b8ca3b253fa5"
+
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+@pytest.fixture(scope="module")
+def seed42(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("seed42")
+    src = root / "src"
+    (src / "app").mkdir(parents=True)
+    (src / "app" / "main.py").write_bytes(b"x = 1" + bytes([10]))  # LF on every platform
+    gh.generate(root / "out", 42, gh.DEFAULT_END, src)
+    return root / "out"
+
+
+def test_existing_outputs_are_byte_identical_to_pre_change(seed42: Path) -> None:
+    for name, expected in PRE_CHANGE_HASHES.items():
+        assert sha((seed42 / "fixtures" / name).read_bytes()) == expected, name
+
+
+def test_existing_ground_truth_p6_to_p9_unchanged(seed42: Path) -> None:
+    problems = json.loads((seed42 / "fixtures" / "ground_truth.json").read_text())["problems"]
+    old = [p for p in problems if p["id"] in ("P6", "P7", "P8", "P9")]
+    assert sha(json.dumps(old, sort_keys=True).encode()) == PRE_CHANGE_P6_P9
+
+
+def test_commit_shas_unchanged(seed42: Path) -> None:
+    out = subprocess.run(
+        ["git", "log", "--format=%H"], cwd=seed42 / "repo", capture_output=True, text=True
+    ).stdout
+    assert sha(out.encode()) == PRE_CHANGE_SHAS
+
+
+def load_results(out: Path) -> list[dict[str, object]]:
+    data = json.loads((out / "fixtures" / "test_results.json").read_text())
+    rows: list[dict[str, object]] = data["test_results"]
+    return rows
+
+
+def failures(rows: list[dict[str, object]], test_id: str) -> list[dict[str, object]]:
+    return [r for r in rows if r["test_id"] == test_id and r["outcome"] == "failed"]
+
+
+def test_test_results_use_real_ordertrack_node_ids(seed42: Path) -> None:
+    ids = {r["test_id"] for r in load_results(seed42)}
+    assert set(he.FLAKY) <= ids
+    assert "tests/test_regressions.py::test_upstream_latency_within_budget" in ids
+    assert all(r["run_attempt"] in (1, 2, 3) for r in load_results(seed42))
+
+
+def test_flaky_tests_pass_and_fail_on_the_same_commit(seed42: Path) -> None:
+    rows = load_results(seed42)
+    for test_id in he.FLAKY:
+        by_run: dict[object, set[object]] = {}
+        for r in rows:
+            if r["test_id"] == test_id:
+                by_run.setdefault(r["run_id"], set()).add(r["outcome"])
+        assert any(o == {"passed", "failed"} for o in by_run.values()), test_id
+
+
+def test_stable_failing_tests_fail_in_every_attempt(seed42: Path) -> None:
+    rows = load_results(seed42)
+    for test_id in he.STABLE_FAILING:
+        mine = [r for r in rows if r["test_id"] == test_id]
+        assert mine and all(r["outcome"] == "failed" for r in mine)
+
+
+def test_single_commit_failure_fails_all_attempts_then_is_fixed(seed42: Path) -> None:
+    rows = [r for r in load_results(seed42) if r["test_id"] == he.SINGLE_COMMIT_FAILING]
+    bad = {r["run_id"] for r in failures(rows, he.SINGLE_COMMIT_FAILING)}
+    assert bad == {1000 + he.SINGLE_COMMIT_INDEX + 1}
+    in_bad = [r for r in rows if r["run_id"] in bad]
+    assert len(in_bad) == he.MAX_ATTEMPTS and all(r["outcome"] == "failed" for r in in_bad)
+    later = [r for r in rows if r["run_id"] > max(bad)]
+    assert later and all(r["outcome"] == "passed" for r in later)
+
+
+def test_test_history_labels_live_in_ground_truth_only(seed42: Path) -> None:
+    truth = json.loads((seed42 / "fixtures" / "ground_truth.json").read_text())["test_history"]
+    assert truth["synthetic"] is True
+    probs = {f["test_id"]: f["fail_probability"] for f in truth["flaky"]}
+    assert sorted(probs.values()) == [0.10, 0.15, 0.20, 0.25]
+    assert "flaky" not in (seed42 / "fixtures" / "test_results.json").read_text()
+
+
+def test_build_workflow_has_planted_slowdown_and_spike(seed42: Path) -> None:
+    jobs = json.loads((seed42 / "fixtures" / "build_jobs.json").read_text())
+    truth = next(
+        p
+        for p in json.loads((seed42 / "fixtures" / "ground_truth.json").read_text())["problems"]
+        if p["id"] == "P10"
+    )["details"]
+
+    def test_seconds(run_id: int) -> float:
+        job = next(j for j in jobs[str(run_id)]["jobs"] if j["name"] == "test")
+        return (parse(job["completed_at"]) - parse(job["started_at"])).total_seconds()
+
+    assert len(jobs) == he.BUILD_RUNS
+    slow = [test_seconds(r) for r in truth["slow_run_ids"]]
+    normal_ids = [
+        he.BUILD_RUN_ID_BASE + k
+        for k in range(he.BUILD_RUNS)
+        if he.BUILD_RUN_ID_BASE + k not in truth["slow_run_ids"] + [truth["spike_run_id"]]
+    ]
+    normal = [test_seconds(r) for r in normal_ids]
+    assert len(slow) == 8 and min(slow) > 2.4 * max(normal)
+    assert max(normal) <= 50 * 1.1 + 1 and min(normal) >= 50 * 0.9 - 1
+    assert test_seconds(truth["spike_run_id"]) > 2.4 * max(normal)
+
+
+def test_extension_is_deterministic_per_seed() -> None:
+    a = gh.build_plan(5, END)
+    assert a.test_results == gh.build_plan(5, END).test_results
+    assert a.test_results != gh.build_plan(6, END).test_results

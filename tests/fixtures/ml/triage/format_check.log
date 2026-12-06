@@ -1,0 +1,3 @@
+Run ruff format --check .
+Would reformat: app/routes.py
+1 file would be reformatted, 20 files already formatted

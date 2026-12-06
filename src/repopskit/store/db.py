@@ -5,7 +5,9 @@ from pathlib import Path
 
 from pydantic import BaseModel
 from sqlalchemy import (
+    Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -91,6 +93,54 @@ class ReleaseRow(Base):
     tag: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime)
     source: Mapped[str] = mapped_column(String, default="fixture")
+
+
+class TestResultRow(Base):
+    """One test outcome in one attempt of one run (JUnit XML or fixtures). Commit order = run id."""
+
+    __tablename__ = "test_results"
+    __table_args__ = (UniqueConstraint("run_id", "run_attempt", "test_id"),)
+    __test__ = False  # not a pytest class
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("workflow_runs.id"))
+    run_attempt: Mapped[int] = mapped_column(Integer, default=1)
+    test_id: Mapped[str] = mapped_column(String)
+    outcome: Mapped[str] = mapped_column(String)  # passed / failed / skipped
+    duration_s: Mapped[float] = mapped_column(Float, default=0.0)
+
+
+class LlmCacheRow(Base):
+    __tablename__ = "llm_cache"
+    key: Mapped[str] = mapped_column(String, primary_key=True)  # sha256(model, system, user)
+    response: Mapped[str] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class LlmCallRow(Base):
+    """Audit row for every LLM call, including cache hits and refusals."""
+
+    __tablename__ = "llm_calls"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    model: Mapped[str] = mapped_column(String)
+    purpose: Mapped[str] = mapped_column(String, default="")
+    key: Mapped[str] = mapped_column(String)
+    cached: Mapped[bool] = mapped_column(Boolean, default=False)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    status: Mapped[str] = mapped_column(
+        String, default="ok"
+    )  # ok/error/budget_exceeded/invalid_json
+
+
+class TestResultIn(BaseModel):
+    __test__ = False
+    run_id: int
+    run_attempt: int = 1
+    test_id: str
+    outcome: str
+    duration_s: float = 0.0
 
 
 class ReleaseIn(BaseModel):
@@ -225,3 +275,21 @@ def ingest_releases(s: Session, repo: str, releases: list[ReleaseIn]) -> int:
             row.created_at, row.source = created, rel.source
     s.commit()
     return len(releases)
+
+
+def ingest_test_results(s: Session, rows: list[TestResultIn]) -> int:
+    """Upsert rows on (run_id, run_attempt, test_id); returns how many were new."""
+    existing = {(r.run_id, r.run_attempt, r.test_id): r for r in s.scalars(select(TestResultRow))}
+    inserted = 0
+    for row in rows:
+        key = (row.run_id, row.run_attempt, row.test_id)
+        cur = existing.get(key)
+        if cur is None:
+            cur = TestResultRow(run_id=row.run_id, run_attempt=row.run_attempt, test_id=row.test_id)
+            s.add(cur)
+            existing[key] = cur
+            inserted += 1
+        cur.outcome = row.outcome
+        cur.duration_s = row.duration_s
+    s.commit()
+    return inserted

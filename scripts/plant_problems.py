@@ -269,7 +269,7 @@ def _history_entry(pid: str, kind: str, module: str, detection: str, verify: str
     }
 
 
-# Canonical ground truth for P1-P9. The committed planted_problems.json is this list;
+# Canonical ground truth for P1-P10. The committed planted_problems.json is this list;
 # apply and revert both rewrite it, so it is never deleted.
 GROUND_TRUTH: list[dict[str, Any]] = [
     {
@@ -392,6 +392,13 @@ GROUND_TRUTH: list[dict[str, Any]] = [
         "traffic",
         "Several bot PRs share one title and one file list.",
         "Group pulls.json by (title, files); P9 lists the PR numbers.",
+    ),
+    _history_entry(
+        "P10",
+        "ci_slowdown",
+        "anomaly",
+        "The `test` job of the synthetic `build` workflow is flagged slow on the planted window; the single spike is not.",
+        "P10 in the generator ground_truth.json lists slow_run_ids and spike_run_id (build_runs.json, build_jobs.json).",
     ),
 ]
 PLANT_IDS = ("P1", "P2", "P3", "P4", "P5")
