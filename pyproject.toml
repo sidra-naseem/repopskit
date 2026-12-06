@@ -47,5 +47,5 @@ strict = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*"]
-ignore_missing_imports = true  # scikit-learn ships no type stubs
+module = ["sklearn.*", "streamlit.*"]
+ignore_missing_imports = true  # sklearn ships no stubs; streamlit is an optional extra

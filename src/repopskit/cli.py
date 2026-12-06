@@ -715,3 +715,46 @@ def traffic_plan(fixtures: HistoryOpt, config: ConfigOpt = Path("repopskit.yml")
         typer.echo(f"bot spam {sp.author}: {len(sp.numbers)} open PRs > limit {sp.limit}")
     for b in plan.batches:
         typer.echo(f"batch {b.author}: {','.join(map(str, b.numbers))} on {','.join(b.files)}")
+
+
+@app.command("digest")
+def digest(
+    config: ConfigOpt = Path("repopskit.yml"),
+    fixtures: Annotated[
+        Path | None, typer.Option("--fixtures", help="History dir for friction findings.")
+    ] = None,
+    out: Annotated[Path, typer.Option(help="Digest path (inside the repo).")] = Path(
+        "out/digest.md"
+    ),
+    repo_root: Annotated[Path, typer.Option(help="Digest must stay inside this directory.")] = Path(
+        "."
+    ),
+    now: NowOpt = None,
+) -> None:
+    """Write the weekly Markdown digest from the DB (metrics, flaky) and optional friction data."""
+    from repopskit.collect import collect
+    from repopskit.digest import render_digest
+    from repopskit.errors import FrictionError, MLError
+
+    cfg = _settings(config)
+    root = repo_root.resolve()
+    target = (out if out.is_absolute() else root / out).resolve()
+    if target == root or root not in target.parents:
+        typer.echo(f"ERROR: {target} is not a file inside {root}", err=True)
+        raise typer.Exit(2)
+    moment = _now(now)
+    try:
+        c = collect(cfg, moment, fixtures)
+    except (MLError, FrictionError) as e:
+        typer.echo(f"ERROR: {e}", err=True)
+        raise typer.Exit(2) from e
+    text = render_digest(
+        moment, c.metrics, c.flaky, c.findings, cfg.flaky.quarantine_threshold, c.notes
+    )
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+    except OSError as e:
+        typer.echo(f"ERROR: cannot write {target}: {e}", err=True)
+        raise typer.Exit(2) from e
+    typer.echo(f"wrote {out}")
